@@ -152,27 +152,6 @@
   <!-- CONTENEDOR TOAST (sin alert()) -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- MODAL API KEY GEMINI (Discreto) -->
-  <div id="api-modal" class="fixed inset-0 z-50 bg-ink/70 hidden items-center justify-center p-4">
-    <div class="poster-frame max-w-md w-full p-6 relative">
-      <button onclick="closeApiModal()" class="absolute top-3 right-3 vintage-btn bg-cream px-2 py-0.5 text-sm font-bold">✕</button>
-      <div class="text-center mb-4">
-        <div class="text-oldgold text-sm tracking-[0.3em]">★ ★ ★</div>
-        <h3 class="font-display font-bold text-2xl uppercase tracking-wider mt-1">Pizarra Táctica con IA</h3>
-        <p class="font-serif text-xs text-ink/80 mt-1">
-          Opcional: introduce tu API Key de Gemini para traducir tus instrucciones de texto libre a los 7 diales tácticos. Se guarda solo en tu navegador (<code>localStorage</code>).
-        </p>
-      </div>
-      <div class="space-y-3">
-        <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 bg-white border-2 border-ink font-mono text-sm focus:outline-none focus:border-burgundy" />
-        <div class="flex gap-2 justify-end">
-          <button onclick="clearGeminiKey()" class="vintage-btn bg-creamDark px-3 py-1.5 text-xs font-bold">Borrar clave</button>
-          <button onclick="saveGeminiKey()" class="vintage-btn bg-navy text-cream px-4 py-1.5 text-xs font-bold">Guardar clave</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="max-w-7xl mx-auto">
 
@@ -385,10 +364,9 @@
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="openApiModal()" class="vintage-btn bg-creamDark px-3 py-1.5 text-xs font-bold flex items-center gap-1.5" title="Configurar API Key opcional de Gemini">
-            <span id="gemini-status-dot" class="inline-block w-2 h-2 rounded-full bg-ink/40"></span>
-            API Gemini (Opcional)
-          </button>
+          <span class="font-display text-[11px] uppercase tracking-wider px-2.5 py-1 border border-ink bg-creamDark text-ink/80">
+            IA gestionada en servidor
+          </span>
         </div>
       </div>
 
@@ -511,9 +489,17 @@
       <!-- Crónica Deportiva Vintage (sin spoilers) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-7 vintage-card overflow-hidden">
-          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex justify-between items-center">
+          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
             <h3 class="font-display font-bold uppercase tracking-wider">Crónica del Encuentro</h3>
-            <span class="text-xs font-display text-oldgold">★ Minuto a Minuto ★</span>
+            <div class="flex items-center gap-2">
+              <span id="narration-badge" class="text-xs font-display text-oldgold">★ Minuto a Minuto ★</span>
+              <button id="btn-toggle-narration" onclick="toggleNarrationSource()" class="hidden vintage-btn bg-creamDark text-ink px-2 py-0.5 text-[10px] font-bold">
+                Ver base
+              </button>
+              <button id="btn-narrate-ai" onclick="narrateCurrentMatch()" class="hidden vintage-btn bg-oldgold text-ink px-2 py-0.5 text-[10px] font-bold">
+                🎙️ Narrar con IA
+              </button>
+            </div>
           </div>
           <div id="match-feed" class="p-4 space-y-2.5 max-h-[420px] overflow-y-auto bg-cream">
             <div class="text-center font-serif italic text-ink/70 py-8">
@@ -608,7 +594,9 @@
       selectedSwap: null, // { team, index }
       matchData: null,
       eventIndex: -1,
-      autoPlayTimer: null
+      autoPlayTimer: null,
+      narrationMode: 'ai',
+      narrationModel: null
     };
 
     // =========================================================
@@ -635,6 +623,15 @@
 
     function fmtMoney(n) {
       return Number(n || 0).toLocaleString('es-ES');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function shortName(fullName) {
@@ -1090,116 +1087,97 @@
       document.getElementById('tactic-form-2').textContent = `Formación: ${state.formation2}`;
       document.getElementById('tactic-ovr-1').textContent = calcTeamOvr(state.team1);
       document.getElementById('tactic-ovr-2').textContent = calcTeamOvr(state.team2);
-      updateGeminiDot();
     }
 
-    function updateGeminiDot() {
-      const key = localStorage.getItem('duels_gemini_api_key');
-      const dot = document.getElementById('gemini-status-dot');
-      if (dot) {
-        dot.className = key ? 'inline-block w-2 h-2 rounded-full bg-green-600' : 'inline-block w-2 h-2 rounded-full bg-ink/40';
+    async function translateTacticsWithGemini(tactic1, tactic2) {
+      const res = await fetch('http://localhost:3000/tacticas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tactic1, tactic2 })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || `Error ${res.status}`);
       }
+      console.info(`Tácticas traducidas con ${data.model}:`, data);
+      return data;
     }
 
-    function openApiModal() {
-      document.getElementById('gemini-key-input').value = localStorage.getItem('duels_gemini_api_key') || '';
-      const modal = document.getElementById('api-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeApiModal() {
-      const modal = document.getElementById('api-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveGeminiKey() {
-      const val = document.getElementById('gemini-key-input').value.trim();
-      if (!val) return showToast('Introduce una clave válida o pulsa Borrar.', 'error');
-      localStorage.setItem('duels_gemini_api_key', val);
-      updateGeminiDot();
-      closeApiModal();
-      showToast('API Key de Gemini guardada localmente.', 'success');
-    }
-
-    function clearGeminiKey() {
-      localStorage.removeItem('duels_gemini_api_key');
-      document.getElementById('gemini-key-input').value = '';
-      updateGeminiDot();
-      closeApiModal();
-      showToast('API Key eliminada.', 'info');
-    }
-
-    const GEMINI_TACTICS_MODELS = [
-      'gemini-3.5-flash-lite',
-      'gemini-3.1-flash-lite',
-      'gemini-2.5-flash-lite'
-    ];
-
-    async function callGeminiJSON(prompt, apiKey) {
-      let lastError = null;
-      for (const model of GEMINI_TACTICS_MODELS) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
-          },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}')
-            .replace(/^```json\s*/i, '')
-            .replace(/^```\s*/i, '')
-            .replace(/```\s*$/i, '')
-            .trim();
-          return { parsed: JSON.parse(raw), model };
-        }
-
-        const errText = await res.text();
-        let errDetail = `Error ${res.status}`;
-        try {
-          const errJson = JSON.parse(errText);
-          if (errJson?.error?.message) errDetail = `${res.status}: ${errJson.error.message}`;
-        } catch (_) {}
-        console.warn(`Gemini (${model}) falló:`, res.status, errText);
-        lastError = new Error(errDetail);
-
-        // Solo probar siguiente modelo en fallos temporales o modelo no disponible
-        if (![404, 429, 500, 503, 504].includes(res.status)) {
-          throw lastError;
-        }
+    async function narrateMatchWithGemini(matchData) {
+      const res = await fetch('http://localhost:3000/narrar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(matchData)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || `Error ${res.status}`);
       }
-      throw lastError || new Error('Sin modelos Gemini disponibles');
+
+      const list = Array.isArray(data?.narrations) ? data.narrations : [];
+      let appliedCount = 0;
+      (matchData.matchScript || []).forEach((ev, idx) => {
+        if (!ev.engineText) ev.engineText = ev.text || '';
+        const aiText = list[idx];
+        if (typeof aiText === 'string' && aiText.trim()) {
+          ev.aiText = aiText.trim();
+          ev.text = ev.aiText;
+          ev.aiNarrated = true;
+          appliedCount++;
+        }
+      });
+
+      console.info(`Crónica narrada con ${data.model}: ${appliedCount}/${(matchData.matchScript || []).length} jugadas.`);
+      return { appliedCount, total: (matchData.matchScript || []).length, model: data.model };
     }
 
-    async function translateTacticsWithGemini(tactic1, tactic2, apiKey) {
-      const prompt = `Convierte estas dos tácticas de fútbol en un objeto JSON estricto con 7 diales numéricos entre 0 y 1 para cada equipo:
-{"team1":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5},"team2":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5}}
-Táctica Equipo 1 (Local): "${tactic1}"
-Táctica Equipo 2 (Visitante): "${tactic2}"
-Responde SOLO con el JSON sin markdown.`;
+    function hasAnyAiNarration() {
+      const script = state.matchData?.matchScript || [];
+      return script.some(ev => Boolean(ev.aiText));
+    }
 
-      const { parsed, model } = await callGeminiJSON(prompt, apiKey);
-      console.info(`Tácticas traducidas con ${model}:`, parsed);
-      return {
-        team1: parsed.team1 || null,
-        team2: parsed.team2 || null,
-        model
-      };
+    function toggleNarrationSource() {
+      if (!hasAnyAiNarration()) return;
+      state.narrationMode = state.narrationMode === 'ai' ? 'base' : 'ai';
+      renderMatchFeed();
+    }
+
+    async function narrateCurrentMatch() {
+      if (!state.matchData) return;
+
+      const btn = document.getElementById('btn-narrate-ai');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Narrando...';
+      }
+
+      try {
+        showToast('Redactando narración emocionante con Gemini IA...', 'info');
+        const res = await narrateMatchWithGemini(state.matchData);
+        if (res.appliedCount > 0) {
+          state.narrationMode = 'ai';
+          state.narrationModel = res.model;
+          showToast(`¡Crónica narrada por Gemini (${res.appliedCount}/${res.total} jugadas)!`, 'gold');
+        } else {
+          showToast('Gemini no devolvió narraciones válidas; se mantiene el relato base.', 'error');
+        }
+      } catch (e) {
+        console.error('Fallo al narrar con Gemini:', e);
+        const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+        showToast(`No se pudo generar la narración IA${reason}.`, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🎙️ Narrar con IA';
+        }
+        renderMatchFeed();
+      }
     }
 
     async function startSimulation() {
       const btn = document.getElementById('simulate-btn');
       const tactic1 = document.getElementById('tactic-text-1').value.trim() || 'Equilibrado';
       const tactic2 = document.getElementById('tactic-text-2').value.trim() || 'Equilibrado';
-      const apiKey = localStorage.getItem('duels_gemini_api_key');
 
       btn.disabled = true;
       btn.innerHTML = '<span>⏳</span> SIMULANDO PARTIDO...';
@@ -1208,17 +1186,15 @@ Responde SOLO con el JSON sin markdown.`;
         let tacticsObj1 = null;
         let tacticsObj2 = null;
 
-        if (apiKey) {
-          try {
-            showToast('Traduciendo tácticas con Gemini IA...', 'info');
-            const translated = await translateTacticsWithGemini(tactic1, tactic2, apiKey);
-            tacticsObj1 = translated.team1;
-            tacticsObj2 = translated.team2;
-          } catch (e) {
-            console.error('Fallo al traducir tácticas con Gemini:', e);
-            const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
-            showToast(`No se pudo usar Gemini${reason}; usando respaldo táctico local.`, 'info');
-          }
+        try {
+          showToast('Traduciendo tácticas con Gemini IA...', 'info');
+          const translated = await translateTacticsWithGemini(tactic1, tactic2);
+          tacticsObj1 = translated.team1;
+          tacticsObj2 = translated.team2;
+        } catch (e) {
+          console.error('Fallo al traducir tácticas con Gemini:', e);
+          const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+          showToast(`No se pudo usar Gemini${reason}; usando respaldo táctico local.`, 'info');
         }
 
        const formatLineup = (team, formName) => {
@@ -1256,6 +1232,29 @@ Responde SOLO con el JSON sin markdown.`;
         }
 
         const data = await response.json();
+        (data.matchScript || []).forEach(ev => {
+          ev.engineText = ev.text || '';
+        });
+
+        state.narrationMode = 'ai';
+        state.narrationModel = null;
+
+        btn.innerHTML = '<span>🎙️</span> REDACTANDO CRÓNICA CON IA...';
+        try {
+          showToast('Redactando narración emocionante con Gemini IA...', 'info');
+          const narrRes = await narrateMatchWithGemini(data);
+          if (narrRes.appliedCount > 0) {
+            state.narrationModel = narrRes.model;
+          } else {
+            state.narrationMode = 'base';
+          }
+        } catch (e) {
+          console.error('Fallo al narrar partido con Gemini:', e);
+          state.narrationMode = 'base';
+          const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+          showToast(`No se pudo narrar con Gemini${reason}; mostrando relato base del motor.`, 'info');
+        }
+
         state.matchData = data;
         state.eventIndex = -1;
         goToPhase(4);
@@ -1431,7 +1430,30 @@ Responde SOLO con el JSON sin markdown.`;
       }
     }
 
+    function updateNarrationHeader() {
+      const badge = document.getElementById('narration-badge');
+      const toggleBtn = document.getElementById('btn-toggle-narration');
+      const aiBtn = document.getElementById('btn-narrate-ai');
+      const hasAi = hasAnyAiNarration();
+
+      if (badge) {
+        if (hasAi && state.narrationMode === 'ai') {
+          badge.textContent = '★ Narración Gemini IA ★';
+        } else {
+          badge.textContent = '★ Relato del Motor ★';
+        }
+      }
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', !hasAi);
+        toggleBtn.textContent = state.narrationMode === 'ai' ? 'Ver base' : 'Ver IA';
+      }
+      if (aiBtn) {
+        aiBtn.classList.toggle('hidden', hasAi || !state.matchData);
+      }
+    }
+
     function renderMatchFeed() {
+      updateNarrationHeader();
       const feed = document.getElementById('match-feed');
       const script = state.matchData?.matchScript || [];
 
@@ -1444,6 +1466,9 @@ Responde SOLO con el JSON sin markdown.`;
       feed.innerHTML = visible.map((ev, i) => {
         const b = eventBadge(ev.type);
         const isLatest = i === 0;
+        const textToShow = (state.narrationMode === 'ai' && ev.aiText)
+          ? ev.aiText
+          : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
         return `
           <div class="border-2 ${isLatest ? 'border-burgundy bg-white shadow-[3px_3px_0_#1A1612]' : 'border-ink/40 bg-cream/70'} p-3">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -1458,9 +1483,9 @@ Responde SOLO con el JSON sin markdown.`;
               </span>
             </div>
             <p class="font-serif text-sm text-ink leading-snug">
-              ${ev.text || `${ev.actorName || ''} protagoniza la jugada.`}
+              ${escapeHtml(textToShow)}
             </p>
-            ${ev.assistName ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Asistencia: ${ev.assistName}</div>` : ''}
+            ${ev.assistName ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Asistencia: ${escapeHtml(ev.assistName)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -1572,6 +1597,8 @@ Responde SOLO con el JSON sin markdown.`;
       stopAutoPlay();
       state.matchData = null;
       state.eventIndex = -1;
+      state.narrationMode = 'ai';
+      state.narrationModel = null;
       goToPhase(1);
     }
 
@@ -1581,7 +1608,6 @@ Responde SOLO con el JSON sin markdown.`;
     window.addEventListener('DOMContentLoaded', () => {
       renderPosFilters();
       refreshDraftUI();
-      updateGeminiDot();
     });
   </script>
 </body>

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 
@@ -6,6 +7,156 @@ const PORT = 3000;
 
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
+
+// =========================================================
+// CLIENTE GEMINI EN SERVIDOR (API KEY EN .env)
+// =========================================================
+const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite'
+];
+
+async function callGeminiJSON(prompt, options = {}) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    throw new Error('Falta GEMINI_API_KEY en el archivo .env');
+  }
+
+  let lastError = null;
+  for (const model of GEMINI_MODELS) {
+    const generationConfig = { responseMimeType: 'application/json' };
+    // Los modelos 3.x flash-lite pueden rechazar temperature personalizado (HTTP 400)
+    if (typeof options.temperature === 'number' && model.startsWith('gemini-2.')) {
+      generationConfig.temperature = options.temperature;
+    }
+    if (typeof options.maxOutputTokens === 'number') {
+      generationConfig.maxOutputTokens = options.maxOutputTokens;
+    }
+
+    const body = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig
+    };
+    if (options.systemInstruction) {
+      body.systemInstruction = { parts: [{ text: options.systemInstruction }] };
+    }
+
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      return { parsed: JSON.parse(raw), model };
+    }
+
+    const errText = await res.text();
+    let errDetail = `Error ${res.status}`;
+    try {
+      const errJson = JSON.parse(errText);
+      if (errJson?.error?.message) errDetail = `${res.status}: ${errJson.error.message}`;
+    } catch (_) {}
+    console.warn(`Gemini (${model}) falló:`, res.status, errText);
+    lastError = new Error(errDetail);
+
+    // Solo probar siguiente modelo en fallos temporales o modelo no disponible
+    if (![404, 429, 500, 503, 504].includes(res.status)) {
+      throw lastError;
+    }
+  }
+  throw lastError || new Error('Sin modelos Gemini disponibles');
+}
+
+function buildNarrationPrompt(matchData) {
+  const script = matchData?.matchScript || [];
+  const playersById = matchData?.playersById || {};
+  const involvedIds = new Set();
+
+  script.forEach((ev) => {
+    const ctx = ev.context || {};
+    [ev.actorId, ev.assistId, ev.shooterId, ctx.gkId, ctx.assistId].forEach((id) => {
+      if (id !== null && id !== undefined) involvedIds.add(String(id));
+    });
+  });
+
+  const jugadoresImplicados = {};
+  involvedIds.forEach((id) => {
+    if (playersById[id]) jugadoresImplicados[id] = playersById[id];
+  });
+
+  const equipos = {
+    team1: {
+      name: matchData?.stats?.team1?.name || 'Local',
+      formation: matchData?.formations?.team1 || '',
+      tacticText: matchData?.tacticsText?.team1 || '',
+      tactics: matchData?.tacticsApplied?.team1 || {}
+    },
+    team2: {
+      name: matchData?.stats?.team2?.name || 'Visitante',
+      formation: matchData?.formations?.team2 || '',
+      tacticText: matchData?.tacticsText?.team2 || '',
+      tactics: matchData?.tacticsApplied?.team2 || {}
+    }
+  };
+
+  const jugadas = script.map((ev, index) => {
+    const ctx = ev.context || {};
+    return {
+      index,
+      minute: ev.minute,
+      type: ev.type,
+      playType: ev.playType,
+      team: ev.team,
+      engineText: ev.engineText || ev.text,
+      scoreBefore: `${ctx.scoreBefore1 ?? 0}-${ctx.scoreBefore2 ?? 0}`,
+      scoreAfter: `${ev.score1 ?? 0}-${ev.score2 ?? 0}`,
+      actorId: ev.actorId ?? null,
+      actorName: ev.actorName ?? null,
+      assistId: ev.assistId ?? ctx.assistId ?? null,
+      assistName: ev.assistName ?? ctx.assistName ?? null,
+      shooterId: ev.shooterId ?? null,
+      shooterName: ev.shooterName ?? null,
+      gkId: ctx.gkId ?? null,
+      gkName: ctx.gkName ?? null,
+      strikeDetail: ctx.strikeDetail ?? null,
+      fatiguePct: ctx.fatiguePct ?? null,
+      manDown: ctx.manDown ?? null,
+      ...(typeof ctx.foulerYellowsBefore === 'number' ? { foulerYellowsBefore: ctx.foulerYellowsBefore } : {})
+    };
+  });
+
+  const systemInstruction = `Eres un legendario narrador de fútbol en español (estilo radio clásica apasionada, vibrante, culta y emocionante).
+Vas a recibir los datos de un partido histórico ya simulado: tácticas de ambos entrenadores (texto libre + 7 diales entre 0 y 1), todos los stats y características de los futbolistas implicados, y la lista cronológica de jugadas generadas por el motor.
+
+REGLAS OBLIGATORIAS:
+1. FIDELIDAD TOTAL: Respeta exactamente el resultado de cada jugada ("engineText", "type", "playType", quién marca/asiste/para/recibe tarjeta, "scoreBefore" y "scoreAfter"). Nunca inventes goles extra ni cambies protagonistas.
+2. STATS, PIERNA Y CARACTERÍSTICAS: Analiza los atributos ("rit", "tir", "pas", "reg", "def", "fis", "hea", "sta", "height", "foot", "outOfPosition", "fatiguePct") de los futbolistas implicados en cada jugada.
+   - Si "strikeDetail" indica "bodyPart": "Izquierda" o "Derecha", narra el remate con esa pierna.
+   - Si "strikeDetail.isWeakFoot" es true, ¡destácalo con emoción! (ej.: "¡y con la pierna mala encima!", "¡con la menos hábil!").
+   - Si "strikeDetail.ambidextrous" es true (o "foot" es "Ambas"), puedes elogiar que maneja ambas piernas con total naturalidad.
+   - Si "strikeDetail.bodyPart" es "Cabeza", nárralo como cabezazo y ten en cuenta "height" y "hea" (épico/inesperado si es bajito o poco cabeceador; imponente si es un especialista aéreo).
+   - Si "outOfPosition" es true (especialmente un jugador de campo haciendo de portero), menciónalo.
+   - Si "fatiguePct" es alto (>= 8%), refleja el desgaste físico o la épica del tramo final.
+3. CONOCIMIENTO HISTÓRICO: Usa lo que sabes de la vida real sobre cada futbolista (su estilo icónico, potencia de tiro, regate característico, reflejos, liderazgo, apodos) cuando encaje de forma natural con la jugada y sus stats (ej.: la potencia brutal de la zurda de Roberto Carlos, el recorte de Robben, la elegancia de Zidane, el olfato de Raúl, las paradas milagrosas de Casillas o Yashin).
+4. TÁCTICAS: Conecta las jugadas con el plan de ambos entrenadores ("tacticText" y "tactics": possession, directness, width, crosses, press, defLine, aggression). Ej.: contragolpes matando una línea alta, centros castigando un bloque bajo, desgaste tras una presión feroz, o un autobús que por fin cede.
+5. CONTINUIDAD SIN SPOILERS: Puedes enlazar con lo que ya pasó ANTES en el partido (ej.: segunda amarilla, doblete, respuesta inmediata, revancha tras un paradón previo, empate o remontada según "scoreBefore" -> "scoreAfter"). PROHIBIDO hacer spoilers de jugadas futuras (en el min 15 no sabes cómo acabará el partido).
+6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION y AMARILLA. Evita repetir las mismas muletillas entre jugadas seguidas.
+7. FORMATO JSON ESTRICTO: Responde únicamente con {"narrations":[{"index":0,"text":"..."}]} incluyendo exactamente una entrada por cada jugada y manteniendo el mismo "index".`;
+
+  const prompt = `Redacta la narración emocionante jugada a jugada para este partido:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
+  return { prompt, systemInstruction };
+}
 
 // =========================================================
 // PARÁMETROS DE CALIBRACIÓN DEL MOTOR DUELS
@@ -230,6 +381,70 @@ function getFatigueMultiplier(player, minute, pressDial) {
   const baseDrop = CONFIG.fatigueBaseDrop + pressDial * CONFIG.fatiguePressDrop;
   const staminaFactor = clamp((100 - sta) / 42, 0.22, 1.45);
   return clamp(1 - progress * baseDrop * staminaFactor, CONFIG.fatigueFloor, 1);
+}
+
+function getFatiguePct(player, minute, pressDial) {
+  if (!player) return 0;
+  return Math.round((1 - getFatigueMultiplier(player, minute, pressDial)) * 100);
+}
+
+// Resumen completo del jugador para que el narrador conozca sus stats y rasgos reales
+function serializePlayerForNarration(player, teamName) {
+  if (!player) return null;
+  const natPos = getNaturalPos(player);
+  const asgPos = getAssignedPos(player);
+  return {
+    id: player.id,
+    name: player.name,
+    team: teamName,
+    pos: natPos,
+    assignedPos: asgPos,
+    outOfPosition: natPos !== asgPos,
+    ovr: player.ovr,
+    stats: {
+      rit: player.rit,
+      tir: player.tir,
+      pas: player.pas,
+      reg: player.reg,
+      def: player.def,
+      fis: player.fis,
+      hea: player.hea,
+      sta: player.sta
+    },
+    ...(player.substats ? { substats: player.substats } : {}),
+    height: player.height || null,
+    foot: player.foot || null,
+    country: player.country || null,
+    era: player.era || null,
+    bio: player.bio || null
+  };
+}
+
+// Determina de forma coherente con qué parte del cuerpo se remata (incluyendo pierna mala ocasional)
+function pickStrikeDetail(shooter, playType) {
+  if (playType === 'CORNER' || playType === 'CENTRO_ALTO') {
+    return { bodyPart: 'Cabeza', isWeakFoot: false, ambidextrous: false };
+  }
+  const rawFoot = (shooter?.foot || '').trim().toLowerCase();
+  if (!rawFoot) return null; // Si el jugador no trae dato de pierna, no inventamos una errónea
+
+  if (rawFoot.startsWith('amb')) {
+    return {
+      bodyPart: Math.random() < 0.5 ? 'Derecha' : 'Izquierda',
+      isWeakFoot: false,
+      ambidextrous: true
+    };
+  }
+
+  const isLeft = rawFoot.startsWith('izq');
+  const preferred = isLeft ? 'Izquierda' : 'Derecha';
+  const weak = isLeft ? 'Derecha' : 'Izquierda';
+  const isWeakFoot = Math.random() < 0.14;
+  return {
+    bodyPart: isWeakFoot ? weak : preferred,
+    isWeakFoot,
+    ambidextrous: false
+  };
 }
 
 // Evalúa la fuerza actual de un equipo aplicando sus 7 diales, expulsados y penalización por posición
@@ -524,6 +739,14 @@ app.post('/simular', (req, res) => {
     const tac1 = normalizeTactics(team1.tactics);
     const tac2 = normalizeTactics(team2.tactics);
 
+    const playersById = {};
+    for (const p of team1.players) {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name1);
+    }
+    for (const p of team2.players) {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name2);
+    }
+
     const sentOff1 = new Set();
     const sentOff2 = new Set();
     const yellowCards = {};
@@ -610,14 +833,18 @@ app.post('/simular', (req, res) => {
         const isTeam1Card = Math.random() < probTeam1Card;
         const cardTeam = isTeam1Card ? team1 : team2;
         const cardName = isTeam1Card ? name1 : name2;
+        const oppName = isTeam1Card ? name2 : name1;
         const cardStats = isTeam1Card ? stats.team1 : stats.team2;
         const cardSentOff = isTeam1Card ? sentOff1 : sentOff2;
         const cardTac = isTeam1Card ? tac1 : tac2;
 
         const fouler = pickFouler(cardTeam.players, cardSentOff);
-        const alreadyYellow = (yellowCards[fouler.id] || 0) >= 1;
+        const yellowsBefore = yellowCards[fouler.id] || 0;
+        const alreadyYellow = yellowsBefore >= 1;
         const directRedChance = CONFIG.directRedBase + cardTac.aggression * CONFIG.directRedAggWeight;
         const isDirectRed = Math.random() < directRedChance && cardSentOff.size < CONFIG.maxRedCardsPerTeam;
+        const scoreBefore1 = score1;
+        const scoreBefore2 = score2;
 
         if ((alreadyYellow || isDirectRed) && cardSentOff.size < CONFIG.maxRedCardsPerTeam) {
           cardSentOff.add(fouler.id);
@@ -634,10 +861,19 @@ app.post('/simular', (req, res) => {
             score2,
             text: isDirectRed
               ? `¡Tarjeta ROJA directa para ${fouler.name}! ${cardName} se queda con uno menos.`
-              : `¡Segunda amarilla y expulsión para ${fouler.name}! ${cardName} jugará con uno menos.`
+              : `¡Segunda amarilla y expulsión para ${fouler.name}! ${cardName} jugará con uno menos.`,
+            context: {
+              cardTeam: cardName,
+              opponentTeam: oppName,
+              scoreBefore1,
+              scoreBefore2,
+              foulerYellowsBefore: yellowsBefore,
+              manDown: { team1: sentOff1.size, team2: sentOff2.size },
+              fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press) }
+            }
           });
         } else {
-          yellowCards[fouler.id] = (yellowCards[fouler.id] || 0) + 1;
+          yellowCards[fouler.id] = yellowsBefore + 1;
           cardStats.yellowCards += 1;
           cardStats.fouls += 1;
           matchScript.push({
@@ -649,7 +885,16 @@ app.post('/simular', (req, res) => {
             actorName: fouler.name,
             score1,
             score2,
-            text: `Tarjeta amarilla para ${fouler.name} (${cardName}) tras una falta.`
+            text: `Tarjeta amarilla para ${fouler.name} (${cardName}) tras una falta.`,
+            context: {
+              cardTeam: cardName,
+              opponentTeam: oppName,
+              scoreBefore1,
+              scoreBefore2,
+              foulerYellowsBefore: yellowsBefore,
+              manDown: { team1: sentOff1.size, team2: sentOff2.size },
+              fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press) }
+            }
           });
         }
         continue;
@@ -771,6 +1016,27 @@ app.post('/simular', (req, res) => {
       }
 
       const outcome = Math.random();
+      const scoreBefore1 = score1;
+      const scoreBefore2 = score2;
+      const strikeDetail = pickStrikeDetail(shooter, playType);
+      const gk = defEval.gk;
+      const fatigueCtx = {
+        shooter: getFatiguePct(shooter, minute, attTac.press),
+        ...(assister ? { assist: getFatiguePct(assister, minute, attTac.press) } : {}),
+        gk: getFatiguePct(gk, minute, defTac.press)
+      };
+      const basePlayContext = {
+        attackingTeam: attName,
+        defendingTeam: defName,
+        scoreBefore1,
+        scoreBefore2,
+        gkId: gk.id,
+        gkName: gk.name,
+        ...(assister ? { assistId: assister.id, assistName: assister.name } : {}),
+        strikeDetail,
+        manDown: { team1: sentOff1.size, team2: sentOff2.size },
+        fatiguePct: fatigueCtx
+      };
       attStats.shots.total += 1;
 
       if (outcome < goalProb) {
@@ -807,12 +1073,12 @@ app.post('/simular', (req, res) => {
           assistName: assister ? assister.name : null,
           score1,
           score2,
-          text
+          text,
+          context: basePlayContext
         });
       } else if (outcome < goalProb + saveProb) {
         attStats.shots.on += 1;
         defStats.saves += 1;
-        const gk = defEval.gk;
 
         recentActors[gk.id] = (recentActors[gk.id] || 0) + 0.5;
 
@@ -832,7 +1098,8 @@ app.post('/simular', (req, res) => {
           shooterName: shooter.name,
           score1,
           score2,
-          text
+          text,
+          context: basePlayContext
         });
       } else {
         attStats.shots.off += 1;
@@ -856,7 +1123,8 @@ app.post('/simular', (req, res) => {
           assistName: assister ? assister.name : null,
           score1,
           score2,
-          text
+          text,
+          context: basePlayContext
         });
       }
     }
@@ -882,6 +1150,15 @@ app.post('/simular', (req, res) => {
         team1: tac1,
         team2: tac2
       },
+      tacticsText: {
+        team1: team1.tactic || '',
+        team2: team2.tactic || ''
+      },
+      formations: {
+        team1: team1.formation || '',
+        team2: team2.formation || ''
+      },
+      playersById,
       matchScript,
       stats
     });
@@ -891,6 +1168,72 @@ app.post('/simular', (req, res) => {
       error: 'Error interno al simular el partido',
       details: error.message
     });
+  }
+});
+
+app.post('/tacticas', async (req, res) => {
+  try {
+    const tactic1 = String(req.body?.tactic1 || 'Equilibrado').trim();
+    const tactic2 = String(req.body?.tactic2 || 'Equilibrado').trim();
+
+    const prompt = `Convierte estas dos tácticas de fútbol en un objeto JSON estricto con 7 diales numéricos entre 0 y 1 para cada equipo:
+{"team1":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5},"team2":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5}}
+Táctica Equipo 1 (Local): "${tactic1}"
+Táctica Equipo 2 (Visitante): "${tactic2}"
+Responde SOLO con el JSON sin markdown.`;
+
+    const { parsed, model } = await callGeminiJSON(prompt);
+    return res.json({
+      team1: normalizeTactics(parsed.team1),
+      team2: normalizeTactics(parsed.team2),
+      model
+    });
+  } catch (error) {
+    console.error('Error en /tacticas:', error.message);
+    return res.status(502).json({ error: error.message || 'No se pudieron traducir las tácticas con Gemini' });
+  }
+});
+
+app.post('/narrar', async (req, res) => {
+  try {
+    const matchData = req.body;
+    if (!matchData?.matchScript?.length) {
+      return res.status(400).json({ error: 'Debes enviar matchScript para narrar el partido.' });
+    }
+
+    const { prompt, systemInstruction } = buildNarrationPrompt(matchData);
+    const { parsed, model } = await callGeminiJSON(prompt, {
+      systemInstruction,
+      temperature: 0.85,
+      maxOutputTokens: 8192
+    });
+
+    const list = Array.isArray(parsed?.narrations)
+      ? parsed.narrations
+      : (Array.isArray(parsed) ? parsed : []);
+
+    const byIndex = new Map();
+    list.forEach((item, fallbackIdx) => {
+      if (typeof item === 'string' && item.trim()) {
+        byIndex.set(fallbackIdx, item.trim());
+      } else if (item && typeof item.text === 'string' && item.text.trim()) {
+        const idx = Number.isInteger(item.index) ? item.index : fallbackIdx;
+        byIndex.set(idx, item.text.trim());
+      }
+    });
+
+    const narrations = matchData.matchScript.map((_, idx) => byIndex.get(idx) || null);
+    const appliedCount = narrations.filter(Boolean).length;
+
+    return res.json({
+      narrations,
+      appliedCount,
+      total: matchData.matchScript.length,
+      model
+    });
+  } catch (error) {
+    console.error('Error en /narrar:', error.message);
+    return res.status(502).json({ error: error.message || 'No se pudo generar la narración con Gemini' });
   }
 });
 

@@ -1,0 +1,2952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUELS — Duelos de Oro | Simulador de Fútbol Histórico</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Vintage Poster + Classic Chronicle -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Base de datos de jugadores integrada -->
+  <script>
+// Fórmula exponencial de precios utilizada en Duels Muñoz Mora
+function computePrice(ovr) {
+  return Math.round((65000 * Math.pow(1.22, ovr - 87)) / 5000) * 5000;
+}
+
+const RAW_PLAYERS = [
+  // POR
+  { id: "yashin", name: "Lev Yashin", pos: "POR", ovr: 94, rit: 78, tir: 45, pas: 70, reg: 55, def: 95, fis: 88, height: 189, hea: 50, sta: 85, foot: "Der", country: "🇷🇺 URSS", era: "50s-60s", bio: "La Araña Negra. Único portero en ganar el Balón de Oro.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "buffon", name: "Gianluigi Buffon", pos: "POR", ovr: 93, rit: 75, tir: 42, pas: 72, reg: 52, def: 94, fis: 87, height: 192, hea: 48, sta: 82, foot: "Der", country: "🇮🇹 Italia", era: "90s-20s", bio: "Un muro eterno bajo los palos durante casi tres décadas.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "casillas", name: "Iker Casillas", pos: "POR", ovr: 92, rit: 82, tir: 40, pas: 74, reg: 55, def: 93, fis: 82, height: 182, hea: 45, sta: 84, foot: "Izq", country: "🇪🇸 España", era: "00s-10s", bio: "El Santo de Móstoles, héroe de finales y milagros imposibles.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "neuer", name: "Manuel Neuer", pos: "POR", ovr: 92, rit: 80, tir: 50, pas: 88, reg: 64, def: 92, fis: 89, height: 193, hea: 55, sta: 86, foot: "Der", country: "🇩🇪 Alemania", era: "00s-20s", bio: "Revolucionó la portería siendo un líbero con guantes.", look: { skin: "#f1c27d", hair: "#a67c52", style: "short" } },
+  { id: "courtois", name: "Thibaut Courtois", pos: "POR", ovr: 90, rit: 72, tir: 40, pas: 70, reg: 50, def: 91, fis: 90, height: 200, hea: 52, sta: 80, foot: "Izq", country: "🇧🇪 Bélgica", era: "10s-20s", bio: "Envergadura infinita y reflejos decisivos en noches europeas.", look: { skin: "#f1c27d", hair: "#4a3728", style: "short" } },
+  { id: "oblak", name: "Jan Oblak", pos: "POR", ovr: 89, rit: 70, tir: 38, pas: 68, reg: 48, def: 90, fis: 86, height: 188, hea: 46, sta: 82, foot: "Der", country: "🇸🇮 Eslovenia", era: "10s-20s", bio: "Seguridad absoluta y colocación quirúrgica.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+
+  // DFC
+  { id: "maldini", name: "Paolo Maldini", pos: "DFC", ovr: 96, rit: 88, tir: 60, pas: 84, reg: 80, def: 97, fis: 88, height: 186, hea: 92, sta: 93, foot: "Izq", country: "🇮🇹 Italia", era: "80s-00s", bio: "La elegancia hecha defensa. Si tuvo que barrer, ya era tarde.", look: { skin: "#f1c27d", hair: "#2b2118", style: "long" } },
+  { id: "beckenbauer", name: "Franz Beckenbauer", pos: "DFC", ovr: 96, rit: 84, tir: 78, pas: 92, reg: 88, def: 95, fis: 86, height: 181, hea: 86, sta: 92, foot: "Der", country: "🇩🇪 Alemania", era: "60s-80s", bio: "El Káiser inventó el rol de líbero con clase de delantero.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "baresi", name: "Franco Baresi", pos: "DFC", ovr: 94, rit: 82, tir: 55, pas: 82, reg: 76, def: 96, fis: 85, height: 176, hea: 85, sta: 91, foot: "Der", country: "🇮🇹 Italia", era: "70s-90s", bio: "Líder inquebrantable de la mejor defensa de la historia.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "ramos", name: "Sergio Ramos", pos: "DFC", ovr: 92, rit: 83, tir: 76, pas: 80, reg: 74, def: 91, fis: 92, height: 184, hea: 96, sta: 88, foot: "Der", country: "🇪🇸 España", era: "00s-20s", bio: "Carácter, jerarquía y goles inolvidables en el minuto 93.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "cannavaro", name: "Fabio Cannavaro", pos: "DFC", ovr: 92, rit: 84, tir: 50, pas: 74, reg: 70, def: 94, fis: 88, height: 176, hea: 92, sta: 90, foot: "Der", country: "🇮🇹 Italia", era: "90s-10s", bio: "El Muro de Berlín, Balón de Oro desde la zaga.", look: { skin: "#f1c27d", hair: "#2b2118", style: "bald" } },
+  { id: "puyol", name: "Carles Puyol", pos: "DFC", ovr: 91, rit: 80, tir: 52, pas: 72, reg: 68, def: 93, fis: 92, height: 178, hea: 91, sta: 95, foot: "Der", country: "🇪🇸 España", era: "90s-10s", bio: "Pura entrega, corazón y liderazgo incansable.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "long" } },
+  { id: "vandijk", name: "Virgil van Dijk", pos: "DFC", ovr: 90, rit: 84, tir: 62, pas: 80, reg: 72, def: 92, fis: 93, height: 193, hea: 94, sta: 85, foot: "Der", country: "🇳🇱 Países Bajos", era: "10s-20s", bio: "Un coloso impasable por arriba y en velocidad.", look: { skin: "#8d5524", hair: "#1a1110", style: "long" } },
+  { id: "pique", name: "Gerard Piqué", pos: "DFC", ovr: 89, rit: 72, tir: 60, pas: 82, reg: 70, def: 89, fis: 86, height: 194, hea: 90, sta: 80, foot: "Der", country: "🇪🇸 España", era: "00s-20s", bio: "Salida de balón limpia y lectura táctica de élite.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "terry", name: "John Terry", pos: "DFC", ovr: 88, rit: 68, tir: 55, pas: 70, reg: 60, def: 90, fis: 90, height: 187, hea: 93, sta: 82, foot: "Der", country: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra", era: "90s-10s", bio: "Guerrero del área y capitán eterno en Stamford Bridge.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+
+  // LD
+  { id: "cafu", name: "Cafú", pos: "LD", ovr: 93, rit: 93, tir: 72, pas: 85, reg: 87, def: 88, fis: 90, height: 176, hea: 74, sta: 98, foot: "Der", country: "🇧🇷 Brasil", era: "90s-00s", bio: "Dos pulmones y sonrisa eterna recorriendo toda la banda.", look: { skin: "#8d5524", hair: "#1a1110", style: "short" } },
+  { id: "dani", name: "Dani Alves", pos: "LD", ovr: 91, rit: 90, tir: 78, pas: 89, reg: 89, def: 82, fis: 82, height: 172, hea: 72, sta: 94, foot: "Der", country: "🇧🇷 Brasil", era: "00s-20s", bio: "El lateral más laureado, un extremo con vocación total.", look: { skin: "#c68642", hair: "#1a1110", style: "bald" } },
+  { id: "lahm", name: "Philipp Lahm", pos: "LD", ovr: 91, rit: 87, tir: 62, pas: 88, reg: 85, def: 90, fis: 78, height: 170, hea: 65, sta: 95, foot: "Der", country: "🇩🇪 Alemania", era: "00s-10s", bio: "Inteligencia táctica pura, nunca veía una tarjeta roja.", look: { skin: "#f1c27d", hair: "#4a3728", style: "short" } },
+  { id: "carvajal", name: "Dani Carvajal", pos: "LD", ovr: 88, rit: 86, tir: 64, pas: 82, reg: 80, def: 86, fis: 85, height: 173, hea: 70, sta: 92, foot: "Der", country: "🇪🇸 España", era: "10s-20s", bio: "Garra, centros precisos y alma competitiva.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "salgado", name: "Míchel Salgado", pos: "LD", ovr: 87, rit: 86, tir: 60, pas: 78, reg: 76, def: 84, fis: 84, height: 174, hea: 70, sta: 93, foot: "Der", country: "🇪🇸 España", era: "90s-10s", bio: "Il Due, incansable ida y vuelta por el carril derecho.", look: { skin: "#f1c27d", hair: "#8b6914", style: "long" } },
+
+  // LI
+  { id: "rcarlos", name: "Roberto Carlos", pos: "LI", ovr: 93, rit: 95, tir: 88, pas: 84, reg: 86, def: 85, fis: 88, height: 168, hea: 70, sta: 95, foot: "Izq", country: "🇧🇷 Brasil", era: "90s-10s", bio: "Una bomba atómica en la pierna izquierda.", look: { skin: "#8d5524", hair: "#1a1110", style: "bald" } },
+  { id: "marcelo", name: "Marcelo", pos: "LI", ovr: 90, rit: 87, tir: 76, pas: 88, reg: 93, def: 78, fis: 80, height: 174, hea: 68, sta: 88, foot: "Izq", country: "🇧🇷 Brasil", era: "00s-20s", bio: "Magia, control imposible y alegría en la banda izquierda.", look: { skin: "#c68642", hair: "#1a1110", style: "afro" } },
+  { id: "ashley", name: "Ashley Cole", pos: "LI", ovr: 89, rit: 90, tir: 65, pas: 80, reg: 82, def: 89, fis: 82, height: 176, hea: 72, sta: 94, foot: "Izq", country: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra", era: "90s-10s", bio: "Velocidad y firmeza para frenar a los mejores extremos.", look: { skin: "#8d5524", hair: "#1a1110", style: "short" } },
+  { id: "alba", name: "Jordi Alba", pos: "LI", ovr: 88, rit: 92, tir: 72, pas: 85, reg: 84, def: 80, fis: 78, height: 170, hea: 62, sta: 91, foot: "Izq", country: "🇪🇸 España", era: "00s-20s", bio: "Una flecha por la banda conectando siempre con el área.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+
+  // MCD
+  { id: "matthaus", name: "Lothar Matthäus", pos: "MCD", ovr: 94, rit: 88, tir: 89, pas: 90, reg: 86, def: 90, fis: 92, height: 174, hea: 78, sta: 97, foot: "Der", country: "🇩🇪 Alemania", era: "70s-00s", bio: "El motor total del mediocampo con un cañón en el pie.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "rijkaard", name: "Frank Rijkaard", pos: "MCD", ovr: 92, rit: 84, tir: 78, pas: 87, reg: 84, def: 91, fis: 92, height: 187, hea: 90, sta: 92, foot: "Der", country: "🇳🇱 Países Bajos", era: "80s-90s", bio: "Elegancia, zancada y poderío físico en el centro.", look: { skin: "#8d5524", hair: "#1a1110", style: "curly" } },
+  { id: "busquets", name: "Sergio Busquets", pos: "MCD", ovr: 91, rit: 68, tir: 62, pas: 92, reg: 86, def: 89, fis: 82, height: 189, hea: 80, sta: 87, foot: "Der", country: "🇪🇸 España", era: "00s-20s", bio: "Si ves el partido, no lo ves; si lo ves a él, ves todo el partido.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "casemiro", name: "Casemiro", pos: "MCD", ovr: 89, rit: 74, tir: 78, pas: 80, reg: 76, def: 90, fis: 91, height: 185, hea: 87, sta: 90, foot: "Der", country: "🇧🇷 Brasil", era: "10s-20s", bio: "El ancla perfecta que sostenía al campeón de Europa.", look: { skin: "#c68642", hair: "#1a1110", style: "short" } },
+  { id: "makelele", name: "Claude Makélélé", pos: "MCD", ovr: 89, rit: 82, tir: 55, pas: 80, reg: 78, def: 92, fis: 86, height: 174, hea: 74, sta: 96, foot: "Der", country: "🇫🇷 Francia", era: "90s-10s", bio: "El motor silencioso que dio nombre a una posición.", look: { skin: "#5c3c24", hair: "#1a1110", style: "bald" } },
+  { id: "gattuso", name: "Gennaro Gattuso", pos: "MCD", ovr: 88, rit: 78, tir: 62, pas: 76, reg: 72, def: 91, fis: 93, height: 177, hea: 76, sta: 97, foot: "Der", country: "🇮🇹 Italia", era: "90s-10s", bio: "Pura furia competitiva y recuperación incansable.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+
+  // MCO
+  { id: "maradona", name: "Diego Maradona", pos: "MCO", ovr: 98, rit: 94, tir: 94, pas: 96, reg: 99, def: 45, fis: 82, height: 165, hea: 68, sta: 88, foot: "Izq", country: "🇦🇷 Argentina", era: "70s-90s", bio: "El Pibe de Oro. Arte, rebeldía y el gol del siglo.", look: { skin: "#e0ac69", hair: "#1a1110", style: "curly" } },
+  { id: "zidane", name: "Zinedine Zidane", pos: "MCO", ovr: 96, rit: 85, tir: 90, pas: 95, reg: 96, def: 72, fis: 86, height: 185, hea: 88, sta: 86, foot: "Ambas", country: "🇫🇷 Francia", era: "80s-00s", bio: "Zizou bailaba con el balón en los pies como nadie.", look: { skin: "#e0ac69", hair: "#2b2118", style: "bald" } },
+  { id: "cruyff", name: "Johan Cruyff", pos: "MCO", ovr: 96, rit: 93, tir: 92, pas: 94, reg: 97, def: 52, fis: 78, height: 180, hea: 78, sta: 91, foot: "Ambas", country: "🇳🇱 Países Bajos", era: "60s-80s", bio: "El arquitecto del fútbol total y del giro imposible.", look: { skin: "#f1c27d", hair: "#5c4033", style: "long" } },
+  { id: "platini", name: "Michel Platini", pos: "MCO", ovr: 94, rit: 84, tir: 92, pas: 95, reg: 90, def: 58, fis: 80, height: 177, hea: 76, sta: 86, foot: "Der", country: "🇫🇷 Francia", era: "70s-80s", bio: "Tres Balones de Oro seguidos y una diestra de seda.", look: { skin: "#f1c27d", hair: "#2b2118", style: "curly" } },
+  { id: "iniesta", name: "Andrés Iniesta", pos: "MCO", ovr: 93, rit: 86, tir: 78, pas: 94, reg: 96, def: 66, fis: 74, height: 171, hea: 58, sta: 87, foot: "Der", country: "🇪🇸 España", era: "00s-20s", bio: "Don Andrés, magia en cada control y el gol de una nación.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "xavi", name: "Xavi Hernández", pos: "MCO", ovr: 93, rit: 80, tir: 74, pas: 97, reg: 92, def: 72, fis: 72, height: 170, hea: 55, sta: 92, foot: "Der", country: "🇪🇸 España", era: "90s-10s", bio: "El metrónomo que controlaba el tiempo y el espacio.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "modric", name: "Luka Modrić", pos: "MCO", ovr: 93, rit: 82, tir: 80, pas: 95, reg: 93, def: 78, fis: 76, height: 172, hea: 60, sta: 94, foot: "Ambas", country: "🇭🇷 Croacia", era: "00s-20s", bio: "Pases con el exterior que desafían la lógica del fútbol.", look: { skin: "#f1c27d", hair: "#8b6914", style: "long" } },
+  { id: "kroos", name: "Toni Kroos", pos: "MCO", ovr: 92, rit: 68, tir: 84, pas: 96, reg: 84, def: 76, fis: 76, height: 183, hea: 66, sta: 84, foot: "Ambas", country: "🇩🇪 Alemania", era: "00s-20s", bio: "El francotirador del pase perfecto, calma absoluta.", look: { skin: "#f1c27d", hair: "#a67c52", style: "short" } },
+  { id: "kdb", name: "Kevin De Bruyne", pos: "MCO", ovr: 91, rit: 78, tir: 88, pas: 96, reg: 88, def: 68, fis: 80, height: 181, hea: 64, sta: 89, foot: "Ambas", country: "🇧🇪 Bélgica", era: "10s-20s", bio: "Visionario absoluto con un guante en el pie derecho.", look: { skin: "#f1c27d", hair: "#d2691e", style: "short" } },
+  { id: "pirlo", name: "Andrea Pirlo", pos: "MCO", ovr: 91, rit: 70, tir: 82, pas: 96, reg: 88, def: 70, fis: 72, height: 177, hea: 56, sta: 80, foot: "Der", country: "🇮🇹 Italia", era: "90s-10s", bio: "No Pirlo, no party. El arquitecto de las faltas suaves.", look: { skin: "#f1c27d", hair: "#2b2118", style: "long" } },
+  { id: "kaka", name: "Kaká", pos: "MCO", ovr: 91, rit: 93, tir: 88, pas: 88, reg: 92, def: 52, fis: 80, height: 186, hea: 78, sta: 86, foot: "Der", country: "🇧🇷 Brasil", era: "00s-10s", bio: "Zancada supersónica y clase pura conduciendo a la contra.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+
+  // EXT
+  { id: "messi", name: "Lionel Messi", pos: "EXT", ovr: 98, rit: 94, tir: 96, pas: 95, reg: 99, def: 40, fis: 76, height: 170, hea: 65, sta: 84, foot: "Izq", country: "🇦🇷 Argentina", era: "00s-20s", bio: "El mejor de siempre. Gambeta hipnótica y zurda de oro.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "ronaldinho", name: "Ronaldinho", pos: "EXT", ovr: 95, rit: 93, tir: 90, pas: 92, reg: 98, def: 42, fis: 80, height: 181, hea: 72, sta: 82, foot: "Der", country: "🇧🇷 Brasil", era: "90s-10s", bio: "La sonrisa del fútbol. Elásticas, caños y pura fantasía.", look: { skin: "#c68642", hair: "#1a1110", style: "long" } },
+  { id: "best", name: "George Best", pos: "EXT", ovr: 93, rit: 93, tir: 89, pas: 86, reg: 96, def: 45, fis: 78, height: 175, hea: 74, sta: 86, foot: "Ambas", country: "🇬🇧 I. del Norte", era: "60s-80s", bio: "El quinto Beatle. Talento salvaje e imparable en el uno contra uno.", look: { skin: "#f1c27d", hair: "#2b2118", style: "long" } },
+  { id: "figo", name: "Luís Figo", pos: "EXT", ovr: 92, rit: 88, tir: 86, pas: 91, reg: 93, def: 52, fis: 80, height: 180, hea: 72, sta: 88, foot: "Der", country: "🇵🇹 Portugal", era: "90s-00s", bio: "Rey del desborde clásico y centros milimétricos.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "neymar", name: "Neymar Jr.", pos: "EXT", ovr: 91, rit: 92, tir: 87, pas: 88, reg: 96, def: 38, fis: 70, height: 175, hea: 62, sta: 82, foot: "Der", country: "🇧🇷 Brasil", era: "10s-20s", bio: "Joga bonito llevado al extremo, desequilibrio constante.", look: { skin: "#e0ac69", hair: "#1a1110", style: "short" } },
+  { id: "bale", name: "Gareth Bale", pos: "EXT", ovr: 90, rit: 96, tir: 90, pas: 84, reg: 87, def: 62, fis: 88, height: 185, hea: 86, sta: 84, foot: "Izq", country: "🏴󠁧󠁢󠁷󠁬󠁳󠁿 Gales", era: "00s-20s", bio: "Potencia descomunal y goles de chilena para la historia.", look: { skin: "#f1c27d", hair: "#4a3728", style: "long" } },
+  { id: "robben", name: "Arjen Robben", pos: "EXT", ovr: 90, rit: 94, tir: 89, pas: 84, reg: 92, def: 40, fis: 76, height: 180, hea: 60, sta: 83, foot: "Izq", country: "🇳🇱 Países Bajos", era: "00s-10s", bio: "Todos sabían que iba a recortar hacia dentro, nadie lo paraba.", look: { skin: "#f1c27d", hair: "#5c4033", style: "bald" } },
+  { id: "mbappe", name: "Kylian Mbappé", pos: "EXT", ovr: 92, rit: 97, tir: 91, pas: 82, reg: 93, def: 38, fis: 82, height: 178, hea: 74, sta: 90, foot: "Der", country: "🇫🇷 Francia", era: "10s-20s", bio: "Un rayo imparable al espacio con instinto de killer.", look: { skin: "#8d5524", hair: "#1a1110", style: "short" } },
+
+  // DEL
+  { id: "pele", name: "Pelé", pos: "DEL", ovr: 98, rit: 95, tir: 96, pas: 92, reg: 96, def: 58, fis: 88, height: 173, hea: 90, sta: 92, foot: "Ambas", country: "🇧🇷 Brasil", era: "50s-70s", bio: "O Rei. Tres Mundiales y más de mil goles de leyenda.", look: { skin: "#5c3c24", hair: "#1a1110", style: "short" } },
+  { id: "cr7", name: "Cristiano Ronaldo", pos: "DEL", ovr: 97, rit: 94, tir: 97, pas: 84, reg: 92, def: 42, fis: 94, height: 187, hea: 98, sta: 94, foot: "Ambas", country: "🇵🇹 Portugal", era: "00s-20s", bio: "Una máquina perfecta de hacer goles y romper récords.", look: { skin: "#e0ac69", hair: "#2b2118", style: "short" } },
+  { id: "r9", name: "Ronaldo Nazário", pos: "DEL", ovr: 96, rit: 97, tir: 95, pas: 82, reg: 96, def: 40, fis: 88, height: 183, hea: 80, sta: 84, foot: "Der", country: "🇧🇷 Brasil", era: "90s-10s", bio: "El Fenómeno. Velocidad, potencia y regate en estado puro.", look: { skin: "#c68642", hair: "#1a1110", style: "bald" } },
+  { id: "distefano", name: "Alfredo Di Stéfano", pos: "DEL", ovr: 95, rit: 89, tir: 94, pas: 90, reg: 91, def: 72, fis: 90, height: 178, hea: 86, sta: 95, foot: "Ambas", country: "🇦🇷🇪🇸 Arg/Esp", era: "40s-60s", bio: "La Saeta Rubia, el futbolista más completo de su era.", look: { skin: "#f1c27d", hair: "#c2a878", style: "short" } },
+  { id: "vanbasten", name: "Marco van Basten", pos: "DEL", ovr: 94, rit: 87, tir: 95, pas: 82, reg: 90, def: 45, fis: 88, height: 188, hea: 94, sta: 84, foot: "Der", country: "🇳🇱 Países Bajos", era: "80s-90s", bio: "El Cisne de Utrecht. Voleas imposibles y definición suprema.", look: { skin: "#f1c27d", hair: "#3b2f2f", style: "short" } },
+  { id: "henry", name: "Thierry Henry", pos: "DEL", ovr: 94, rit: 95, tir: 92, pas: 86, reg: 93, def: 44, fis: 84, height: 188, hea: 78, sta: 90, foot: "Der", country: "🇫🇷 Francia", era: "90s-10s", bio: "Elegancia letal abriendo el pie al palo largo.", look: { skin: "#5c3c24", hair: "#1a1110", style: "bald" } },
+  { id: "eusebio", name: "Eusébio", pos: "DEL", ovr: 93, rit: 94, tir: 94, pas: 84, reg: 90, def: 46, fis: 90, height: 175, hea: 82, sta: 91, foot: "Der", country: "🇵🇹 Portugal", era: "60s-70s", bio: "La Pantera Negra, potencia y disparo demoledor.", look: { skin: "#5c3c24", hair: "#1a1110", style: "short" } },
+  { id: "benzema", name: "Karim Benzema", pos: "DEL", ovr: 91, rit: 83, tir: 90, pas: 86, reg: 89, def: 46, fis: 84, height: 185, hea: 86, sta: 85, foot: "Der", country: "🇫🇷 Francia", era: "00s-20s", bio: "Un nueve con alma de diez, clase y Balón de Oro.", look: { skin: "#e0ac69", hair: "#1a1110", style: "short" } },
+  { id: "ibrahimovic", name: "Zlatan Ibrahimović", pos: "DEL", ovr: 91, rit: 80, tir: 93, pas: 84, reg: 88, def: 40, fis: 94, height: 195, hea: 93, sta: 82, foot: "Der", country: "🇸🇪 Suecia", era: "90s-20s", bio: "Fuerza sobrehumana y remates acrobáticos de otro planeta.", look: { skin: "#f1c27d", hair: "#2b2118", style: "long" } },
+  { id: "suarez", name: "Luis Suárez", pos: "DEL", ovr: 91, rit: 84, tir: 92, pas: 84, reg: 88, def: 52, fis: 88, height: 182, hea: 85, sta: 90, foot: "Der", country: "🇺🇾 Uruguay", era: "00s-20s", bio: "El Pistolero, instinto puro y voracidad dentro del área.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "lewandowski", name: "Robert Lewandowski", pos: "DEL", ovr: 91, rit: 80, tir: 93, pas: 80, reg: 86, def: 46, fis: 88, height: 185, hea: 91, sta: 86, foot: "Der", country: "🇵🇱 Polonia", era: "00s-20s", bio: "Goleador implacable, precisión clínica en cada remate.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "aguero", name: "Sergio Agüero", pos: "DEL", ovr: 90, rit: 88, tir: 91, pas: 78, reg: 90, def: 38, fis: 78, height: 173, hea: 75, sta: 84, foot: "Der", country: "🇦🇷 Argentina", era: "00s-20s", bio: "El Kun. Explosivo en espacios cortos y leyenda del City.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } },
+  { id: "raul", name: "Raúl González", pos: "DEL", ovr: 90, rit: 84, tir: 90, pas: 84, reg: 87, def: 52, fis: 78, height: 180, hea: 84, sta: 91, foot: "Izq", country: "🇪🇸 España", era: "90s-10s", bio: "El eterno capitán, siempre un segundo más listo que el defensa.", look: { skin: "#f1c27d", hair: "#2b2118", style: "short" } }
+];
+
+// Array final con el precio calculado dinámicamente
+const PLAYERS = RAW_PLAYERS.map(p => ({ ...p, price: computePrice(p.ovr) }));
+  </script>
+
+  <!-- Motor de simulación DUELS integrado (sin servidor) -->
+  <script>
+    (function () {
+      const CONFIG = {
+        // Ritmo y número de jugadas de ataque por partido (separado de tarjetas)
+        minPlays: 13,
+        maxPlays: 17, // exclusivo -> 13..16 jugadas de ataque
+        tempoPressWeight: 1.4, // +jugadas si ambos presionan mucho
+        tempoDirectWeight: 1.0, // +jugadas si ambos juegan muy directo
+        tempoLowBlockPenalty: 1.5, // -jugadas si ambos se encierran en bloque bajo
+
+        // Sensibilidad a la diferencia de nivel/stats (menor = más igualdad en diferencias pequeñas)
+        attackShareDivisor: 52, // divisor en probTeam1 = 0.5 + (atkScore1 - atkScore2) / divisor
+        attackShareMin: 0.24,
+        attackShareMax: 0.76,
+        goalDiffSlope: 0.010, // cuánto sube goalProb por cada +1 punto de attackPower - defendPower
+
+        // Probabilidades base de gol y parada según tipo de jugada
+        baseGoalProb: {
+          CENTRO: 0.21,
+          BANDA: 0.21,
+          CONTRA: 0.23,
+          CENTRO_ALTO: 0.22,
+          CORNER: 0.16,
+          PENALTI: 0.76
+        },
+        baseSaveProb: {
+          CENTRO: 0.36,
+          BANDA: 0.35,
+          CONTRA: 0.35,
+          CENTRO_ALTO: 0.33,
+          CORNER: 0.32,
+          PENALTI: 0.16
+        },
+        goalProbMin: 0.06,
+        goalProbMax: 0.68,
+        saveProbMin: 0.14,
+        saveProbMax: 0.52,
+
+        // Disciplina (tarjetas evaluadas aparte para no quitar jugadas de gol)
+        cardCheckMin: 0.04,
+        cardCheckBase: 0.065,
+        cardCheckAggWeight: 0.175,
+        cardCheckMax: 0.28,
+        directRedBase: 0.012,
+        directRedAggWeight: 0.045,
+        maxRedCardsPerTeam: 2,
+        manDownPenaltyPerPlayer: 0.10, // -10% de fuerza por cada expulsado
+
+        // Penaltis (dependen de la agresividad defensiva rival)
+        penaltyBase: 0.016,
+        penaltyAggWeight: 0.024, // 0.016 limpio, 0.028 neutro (~0.40/partido), 0.040 agresivo
+
+        // Córners
+        cornerBase: 0.12,
+        cornerCrossWeight: 0.09,
+        cornerLowBlockBonus: 0.05, // encerrarse atrás concede más córners
+
+        // Cansancio desde el minuto 60
+        fatigueStartMin: 60,
+        fatigueBaseDrop: 0.035,
+        fatiguePressDrop: 0.135,
+        fatigueFloor: 0.72,
+
+        // Impacto táctico y piedra-papel-tijera
+        pressEarlyMaxBonus: 4.0, // ventaja máxima antes del min 60 (escala con stamina y ritmo)
+        pressLateMaxPenalty: 4.5, // desgaste/huecos desde el min 60 (más duro si baja STA)
+        pressVsPossessionBonus: 2.8, // presionar alto incomoda la salida en corto
+        highLineControlBonus: 2.0, // adelantar línea ayuda a recuperar/presionar
+        highLineContraSpace: 23.0, // línea alta regala metros a la espalda en contras
+        lowBlockCentralDefBonus: 5.5, // bloque bajo cierra muy bien por dentro (CENTRO)
+        lowBlockBandDefBonus: 2.0, // cierra algo por banda rasa
+        lowBlockAerialExposure: 2.8, // concede algo más de peligro en centros laterales
+        lowBlockTerritoryPenalty: 2.0, // cede iniciativa territorial al rival
+        aggressionDefBonus: 7.0, // (agg - 0.5) * 7 => ±3.5 puntos en defensa
+
+        // Juego aéreo (altura + cabeceo)
+        aerialHeightPivot: 170,
+        aerialHeightScale: 0.90,
+        aerialHeightMaxBonus: 25
+      };
+
+      // Lee sub-atributos (por si en el futuro añades "substats" de FUTBIN) o usa el stat base
+      function getStat(player, subKey, fallbackKey, defaultVal = 72) {
+        if (player && player.substats && typeof player.substats[subKey] === 'number') {
+          return player.substats[subKey];
+        }
+        if (player && typeof player[fallbackKey] === 'number') {
+          return player[fallbackKey];
+        }
+        if (player && typeof player.ovr === 'number') {
+          return player.ovr;
+        }
+        return defaultVal;
+      }
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function avg(arr) {
+        if (!arr.length) return 70;
+        return arr.reduce((a, b) => a + b, 0) / arr.length;
+      }
+
+      // Posición asignada en la pizarra (si no llega, usa su posición natural)
+      function getAssignedPos(player) {
+        return (player?.assignedPos || player?.pos || 'MC').toUpperCase();
+      }
+
+      // Posición natural del jugador
+      function getNaturalPos(player) {
+        return (player?.pos || 'MC').toUpperCase();
+      }
+
+      // Multiplicador de rendimiento según si el jugador está en su sitio o fuera de posición
+      function getPositionMultiplier(player) {
+        const nat = getNaturalPos(player);
+        const asg = getAssignedPos(player);
+
+        if (nat === asg) return 1.0;
+
+        // Caso extremo: portero de campo o jugador de campo de portero
+        if (nat === 'POR' || asg === 'POR') return 0.35;
+
+        const isDefense = (p) => ['DFC', 'LD', 'LI'].includes(p);
+        const isMid = (p) => ['MCD', 'MC', 'MCO'].includes(p);
+        const isAttack = (p) => ['EXT', 'DEL'].includes(p);
+
+        // Posiciones afines (penalización mínima)
+        const affinePairs = [
+          ['LD', 'LI'],
+          ['MCD', 'MC'],
+          ['MC', 'MCO'],
+          ['EXT', 'DEL'],
+          ['MCO', 'EXT'],
+          ['MCD', 'DFC']
+        ];
+        if (affinePairs.some(([a, b]) => (nat === a && asg === b) || (nat === b && asg === a))) {
+          return 0.95;
+        }
+
+        // Misma línea pero distinto rol (ej. MCO de MCD o DFC de LD)
+        if ((isDefense(nat) && isDefense(asg)) || (isMid(nat) && isMid(asg)) || (isAttack(nat) && isAttack(asg))) {
+          return 0.90;
+        }
+
+        // Líneas opuestas: defensa de delantero o delantero de defensa
+        if ((isDefense(nat) && isAttack(asg)) || (isAttack(nat) && isDefense(asg))) {
+          return 0.70;
+        }
+
+        // Resto de cambios entre líneas contiguas (defensa ↔ medio o medio ↔ ataque)
+        return 0.85;
+      }
+
+      // Normaliza el objeto tactics (cualquier dial que falte o venga fuera de rango se ajusta a 0..1 con default 0.5)
+      function normalizeTactics(raw = {}) {
+        const toDial = (val) => {
+          const n = Number(val);
+          return Number.isFinite(n) ? clamp(n, 0, 1) : 0.5;
+        };
+        return {
+          possession: toDial(raw.possession),
+          directness: toDial(raw.directness),
+          width: toDial(raw.width),
+          crosses: toDial(raw.crosses),
+          press: toDial(raw.press),
+          defLine: toDial(raw.defLine),
+          aggression: toDial(raw.aggression)
+        };
+      }
+
+      function pickWeighted(items) {
+        const total = items.reduce((sum, item) => sum + item.weight, 0);
+        if (total <= 0) return items[0].player;
+        let r = Math.random() * total;
+        for (const item of items) {
+          r -= item.weight;
+          if (r <= 0) return item.player;
+        }
+        return items[items.length - 1].player;
+      }
+
+      function getActivePlayers(players, sentOffIds) {
+        return players.filter((p) => !sentOffIds.has(p.id));
+      }
+
+      // Elige al portero según la posición ASIGNADA en la pizarra (assignedPos === 'POR')
+      function getGK(players, sentOffIds) {
+        const active = getActivePlayers(players, sentOffIds);
+        return active.find((p) => getAssignedPos(p) === 'POR') || active[0] || players[0];
+      }
+
+      // Jugadores de campo según la posición ASIGNADA en la pizarra
+      function getOutfield(players, sentOffIds) {
+        return getActivePlayers(players, sentOffIds).filter((p) => getAssignedPos(p) !== 'POR');
+      }
+
+      function getAerialRating(player) {
+        const h = player.height || 180;
+        const heightBonus = clamp(
+          (h - CONFIG.aerialHeightPivot) * CONFIG.aerialHeightScale,
+          0,
+          CONFIG.aerialHeightMaxBonus
+        );
+        const hea = getStat(player, 'headingAccuracy', 'hea', getStat(player, 'jumping', 'fis', 75));
+        return hea * 0.80 + heightBonus;
+      }
+
+      // Penalización por cansancio a partir del minuto 60 según resistencia (sta) y el dial "press"
+      function getFatigueMultiplier(player, minute, pressDial) {
+        if (minute <= CONFIG.fatigueStartMin) return 1;
+        const sta = getStat(player, 'stamina', 'sta', getStat(player, 'stamina', 'fis', 75));
+        const progress = (minute - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
+        const baseDrop = CONFIG.fatigueBaseDrop + pressDial * CONFIG.fatiguePressDrop;
+        const staminaFactor = clamp((100 - sta) / 42, 0.22, 1.45);
+        return clamp(1 - progress * baseDrop * staminaFactor, CONFIG.fatigueFloor, 1);
+      }
+
+      function getFatiguePct(player, minute, pressDial) {
+        if (!player) return 0;
+        return Math.round((1 - getFatigueMultiplier(player, minute, pressDial)) * 100);
+      }
+
+      // Resumen completo del jugador para que el narrador conozca sus stats y rasgos reales
+      function serializePlayerForNarration(player, teamName) {
+        if (!player) return null;
+        const natPos = getNaturalPos(player);
+        const asgPos = getAssignedPos(player);
+        return {
+          id: player.id,
+          name: player.name,
+          team: teamName,
+          pos: natPos,
+          assignedPos: asgPos,
+          outOfPosition: natPos !== asgPos,
+          ovr: player.ovr,
+          stats: {
+            rit: player.rit,
+            tir: player.tir,
+            pas: player.pas,
+            reg: player.reg,
+            def: player.def,
+            fis: player.fis,
+            hea: player.hea,
+            sta: player.sta
+          },
+          ...(player.substats ? { substats: player.substats } : {}),
+          height: player.height || null,
+          foot: player.foot || null,
+          country: player.country || null,
+          era: player.era || null,
+          bio: player.bio || null
+        };
+      }
+
+      // Determina de forma coherente con qué parte del cuerpo se remata (incluyendo pierna mala ocasional)
+      function pickStrikeDetail(shooter, playType) {
+        if (playType === 'CORNER' || playType === 'CENTRO_ALTO') {
+          return { bodyPart: 'Cabeza', isWeakFoot: false, ambidextrous: false };
+        }
+        const rawFoot = (shooter?.foot || '').trim().toLowerCase();
+        if (!rawFoot) return null; // Si el jugador no trae dato de pierna, no inventamos una errónea
+
+        if (rawFoot.startsWith('amb')) {
+          return {
+            bodyPart: Math.random() < 0.5 ? 'Derecha' : 'Izquierda',
+            isWeakFoot: false,
+            ambidextrous: true
+          };
+        }
+
+        const isLeft = rawFoot.startsWith('izq');
+        const preferred = isLeft ? 'Izquierda' : 'Derecha';
+        const weak = isLeft ? 'Derecha' : 'Izquierda';
+        const isWeakFoot = Math.random() < 0.14;
+        return {
+          bodyPart: isWeakFoot ? weak : preferred,
+          isWeakFoot,
+          ambidextrous: false
+        };
+      }
+
+      // Evalúa la fuerza actual de un equipo aplicando sus 7 diales, expulsados y penalización por posición
+      function evaluateTeam(teamData, minute, sentOffIds, tactics) {
+        const allPlayers = teamData.players || [];
+        const active = getActivePlayers(allPlayers, sentOffIds);
+        const outfield = getOutfield(allPlayers, sentOffIds);
+        const gk = getGK(allPlayers, sentOffIds);
+
+        const missingCount = Math.max(0, allPlayers.length - active.length);
+        const manDownPenalty = clamp(1 - missingCount * CONFIG.manDownPenaltyPerPlayer, 0.55, 1);
+
+        const midPlayers = outfield.filter((p) => ['MCD', 'MC', 'MCO'].includes(getAssignedPos(p)));
+        const wingPlayers = outfield.filter((p) => ['EXT', 'LD', 'LI'].includes(getAssignedPos(p)));
+        const defPlayers = outfield.filter((p) => ['DFC', 'LD', 'LI'].includes(getAssignedPos(p)));
+        const cbPlayers = outfield.filter((p) => getAssignedPos(p) === 'DFC');
+        const fwdPlayers = outfield.filter((p) => ['DEL', 'EXT'].includes(getAssignedPos(p)));
+        const pressGroup = outfield.filter((p) => ['DEL', 'EXT', 'MCO', 'MC', 'MCD'].includes(getAssignedPos(p)));
+
+        const control =
+          avg(
+            (midPlayers.length ? midPlayers : outfield).map(
+              (p) =>
+                (getStat(p, 'shortPassing', 'pas', 75) * 0.58 + getStat(p, 'dribbling', 'reg', 75) * 0.42) *
+                getFatigueMultiplier(p, minute, tactics.press) *
+                getPositionMultiplier(p)
+            )
+          ) * manDownPenalty;
+
+        const wingThreat =
+          avg(
+            (wingPlayers.length ? wingPlayers : outfield).map(
+              (p) =>
+                (getStat(p, 'sprintSpeed', 'rit', 75) * 0.52 +
+                  getStat(p, 'crossing', 'pas', 75) * 0.33 +
+                  getStat(p, 'dribbling', 'reg', 75) * 0.15) *
+                getFatigueMultiplier(p, minute, tactics.press) *
+                getPositionMultiplier(p)
+            )
+          ) * manDownPenalty;
+
+        const crosserQuality = avg(
+          (wingPlayers.length ? wingPlayers : outfield).map(
+            (p) => getStat(p, 'crossing', 'pas', 75) * getPositionMultiplier(p)
+          )
+        );
+
+        // Calidad física/aérea de los rematadores para valorar si conviene centrar
+        const targetManAerial = Math.max(
+          ...(fwdPlayers.length ? fwdPlayers : outfield).map((p) => getAerialRating(p) * getPositionMultiplier(p))
+        );
+
+        // Velocidad defensiva (útil para cubrir la espalda con línea alta)
+        const defPace = avg(
+          (cbPlayers.length ? cbPlayers : defPlayers.length ? defPlayers : outfield).map(
+            (p) =>
+              getStat(p, 'sprintSpeed', 'rit', 75) *
+              getFatigueMultiplier(p, minute, tactics.press) *
+              getPositionMultiplier(p)
+          )
+        );
+
+        // Capacidad física de presión (stamina + ritmo + defensa de medio/ataque)
+        const pressQuality = avg(
+          (pressGroup.length ? pressGroup : outfield).map((p) => {
+            const sta = getStat(p, 'stamina', 'sta', getStat(p, 'stamina', 'fis', 75));
+            const rit = getStat(p, 'sprintSpeed', 'rit', 75);
+            const def = getStat(p, 'standingTackle', 'def', 70);
+            return (sta * 0.45 + rit * 0.35 + def * 0.20) * getPositionMultiplier(p);
+          })
+        );
+
+        // Calidad de salida de balón atrás (defensa + medios) para resistir presión rival
+        const buildUpQuality = avg(
+          ([...defPlayers, ...midPlayers].length ? [...defPlayers, ...midPlayers] : outfield).map(
+            (p) =>
+              (getStat(p, 'shortPassing', 'pas', 75) * 0.65 + getStat(p, 'dribbling', 'reg', 75) * 0.35) *
+              getPositionMultiplier(p)
+          )
+        );
+
+        // Media de resistencia del grupo titular de campo (afecta al desgaste de presionar alto)
+        const teamStamina = avg(
+          outfield.map((p) => getStat(p, 'stamina', 'sta', getStat(p, 'stamina', 'fis', 75)))
+        );
+
+        const aggressionDefBonus = (tactics.aggression - 0.5) * CONFIG.aggressionDefBonus;
+        const defense =
+          (avg(
+            (defPlayers.length ? defPlayers : outfield).map(
+              (p) =>
+                (getStat(p, 'standingTackle', 'def', 75) * 0.65 + getStat(p, 'strength', 'fis', 75) * 0.35) *
+                getFatigueMultiplier(p, minute, tactics.press) *
+                getPositionMultiplier(p)
+            )
+          ) +
+            aggressionDefBonus) *
+          manDownPenalty;
+
+        const aerialDef =
+          avg(
+            (cbPlayers.length ? cbPlayers : defPlayers.length ? defPlayers : outfield).map(
+              (p) => getAerialRating(p) * getPositionMultiplier(p)
+            )
+          ) * manDownPenalty;
+
+        // Si en la portería hay un jugador de campo, su nivel de portero cae en picado (0.35)
+        const gkPosMult = getNaturalPos(gk) === 'POR' ? 1.0 : 0.35;
+        const gkSave =
+          (getStat(gk, 'gkReflexes', 'ovr', 80) * 0.5 + getStat(gk, 'gkDiving', 'ovr', 80) * 0.5) * gkPosMult;
+
+        return {
+          allPlayers,
+          outfield,
+          gk,
+          tactics,
+          missingCount,
+          control,
+          wingThreat,
+          crosserQuality,
+          targetManAerial,
+          defPace,
+          pressQuality,
+          buildUpQuality,
+          teamStamina,
+          defense,
+          aerialDef,
+          gkSave
+        };
+      }
+
+      function pickPlayType(attTac, defTac) {
+        const r = Math.random();
+
+        // Los penaltis dependen de la agresividad defensiva del rival
+        const penChance = CONFIG.penaltyBase + defTac.aggression * CONFIG.penaltyAggWeight;
+        if (r < penChance) return 'PENALTI';
+
+        // Los córners aumentan si atacas por banda/centros o si el rival se encierra atrás
+        const lowBlockFactor = clamp(0.5 - defTac.defLine, 0, 0.5) * 2;
+        const cornerChance =
+          CONFIG.cornerBase + attTac.crosses * CONFIG.cornerCrossWeight + lowBlockFactor * CONFIG.cornerLowBlockBonus;
+        if (r < penChance + cornerChance) return 'CORNER';
+
+        const wDirect = 0.22 + attTac.directness * 1.15;
+        const wWidth = 0.24 + attTac.width * 1.25;
+        const wCenter = 0.44 + attTac.possession * 0.90;
+        const total = wDirect + wWidth + wCenter;
+        const pick = Math.random() * total;
+
+        if (pick < wDirect) return 'CONTRA';
+        if (pick < wDirect + wWidth) {
+          return Math.random() < attTac.crosses ? 'CENTRO_ALTO' : 'BANDA';
+        }
+        return 'CENTRO';
+      }
+
+      function pickShooter(players, playType, recentActors, sentOffIds) {
+        const candidates = getOutfield(players, sentOffIds);
+        if (playType === 'PENALTI') {
+          const weighted = candidates.map((p) => {
+            const pos = getAssignedPos(p);
+            const base = pos === 'DEL' ? 6 : pos === 'MCO' ? 4 : pos === 'EXT' ? 3 : 1;
+            const penStat = getStat(p, 'penalties', 'tir', 75);
+            return { player: p, weight: Math.max(0.5, base + (penStat - 70) / 10) };
+          });
+          return pickWeighted(weighted);
+        }
+
+        const weighted = candidates.map((p) => {
+          const pos = getAssignedPos(p);
+          let baseWeight = 1;
+
+          if (playType === 'CORNER') {
+            if (pos === 'DFC') baseWeight = 5.0;
+            else if (pos === 'DEL') baseWeight = 5.5;
+            else if (pos === 'EXT') baseWeight = 1.6;
+            else if (pos === 'MCD') baseWeight = 2.0;
+            else baseWeight = 0.8;
+          } else if (playType === 'CENTRO_ALTO') {
+            if (pos === 'DEL') baseWeight = 6.5;
+            else if (pos === 'EXT') baseWeight = 2.4;
+            else if (pos === 'MCO') baseWeight = 1.8;
+            else baseWeight = 0.5;
+          } else if (playType === 'BANDA' || playType === 'CONTRA') {
+            if (pos === 'DEL') baseWeight = 5.2;
+            else if (pos === 'EXT') baseWeight = 4.8;
+            else if (pos === 'MCO') baseWeight = 2.5;
+            else baseWeight = 0.7;
+          } else {
+            if (pos === 'DEL') baseWeight = 6.0;
+            else if (pos === 'EXT') baseWeight = 4.0;
+            else if (pos === 'MCO') baseWeight = 4.0;
+            else if (pos === 'MC') baseWeight = 1.5;
+            else if (pos === 'MCD') baseWeight = 0.7;
+            else baseWeight = 0.4;
+          }
+
+          const isAerial = playType === 'CORNER' || playType === 'CENTRO_ALTO';
+          // En juego aéreo, los equipos buscan claramente a sus mejores cabeceadores / torres
+          const finishBonus = isAerial
+            ? Math.max(-0.5, (getAerialRating(p) - 70) / 10)
+            : (getStat(p, 'finishing', 'tir', 75) - 70) / 36;
+
+          const repeatCount = recentActors[p.id] || 0;
+          const antiRepeat = Math.max(0.32, 1 - repeatCount * 0.25);
+
+          return {
+            player: p,
+            weight: Math.max(0.15, (baseWeight + finishBonus) * antiRepeat)
+          };
+        });
+
+        return pickWeighted(weighted);
+      }
+
+      function pickAssister(players, shooter, playType, sentOffIds) {
+        if (playType === 'PENALTI') return null;
+
+        const noAssistProb = playType === 'CENTRO' ? 0.35 : playType === 'CONTRA' ? 0.30 : 0.10;
+        if (Math.random() < noAssistProb) return null;
+
+        const candidates = getOutfield(players, sentOffIds).filter((p) => p.id !== shooter.id);
+        if (!candidates.length) return null;
+
+        const weighted = candidates.map((p) => {
+          const pos = getAssignedPos(p);
+          let w = 1;
+          if (playType === 'CORNER') {
+            w = ['EXT', 'MCO', 'MC', 'LD', 'LI'].includes(pos) ? 4.5 : 0.8;
+          } else if (playType === 'BANDA' || playType === 'CENTRO_ALTO') {
+            w = ['EXT', 'LD', 'LI'].includes(pos) ? 5.5 : 1.0;
+          } else {
+            w = ['MCO', 'MC', 'EXT', 'MCD'].includes(pos) ? 4.0 : 1.0;
+          }
+          const passBonus = (getStat(p, 'vision', 'pas', 75) - 70) / 35;
+          return { player: p, weight: Math.max(0.2, w + passBonus) };
+        });
+
+        return pickWeighted(weighted);
+      }
+
+      function pickFouler(players, sentOffIds) {
+        const candidates = getOutfield(players, sentOffIds);
+        const weighted = candidates.map((p) => {
+          const pos = getAssignedPos(p);
+          const w = ['DFC', 'MCD', 'LD', 'LI'].includes(pos) ? 4.0 : pos === 'MC' ? 2.5 : 1.0;
+          return { player: p, weight: w };
+        });
+        return pickWeighted(weighted);
+      }
+
+      function computePressEffect(attEval, defEval, attTac, defTac, minute) {
+        // Calidad relativa del press según la energía/ritmo/recuperación del equipo vs salida rival
+        const qualityFactor = clamp(0.65 + (attEval.pressQuality - 76) / 35, 0.45, 1.35);
+        const staminaPenalty = clamp((88 - attEval.teamStamina) / 26, 0, 1.15);
+
+        let effect = 0;
+        if (minute < CONFIG.fatigueStartMin) {
+          effect = attTac.press * CONFIG.pressEarlyMaxBonus * qualityFactor;
+          // La línea alta comprime el campo y potencia la presión
+          effect += (attTac.defLine - 0.5) * CONFIG.highLineControlBonus * (0.4 + attTac.press * 0.6);
+        } else {
+          const lateProgress = (minute - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
+          const drop = attTac.press * CONFIG.pressLateMaxPenalty * (0.45 + staminaPenalty) * (0.6 + lateProgress * 0.6);
+          effect = attTac.press * (CONFIG.pressEarlyMaxBonus * 0.35) * qualityFactor - drop;
+        }
+
+        // Presionar alto incomoda más a un equipo empeñado en tocar en corto desde atrás
+        const buildUpVulnerability = clamp((88 - defEval.buildUpQuality) / 25, -0.3, 1.0);
+        effect += attTac.press * defTac.possession * CONFIG.pressVsPossessionBonus * (0.55 + buildUpVulnerability * 0.5);
+
+        // Bloque bajo cede territorio e iniciativa
+        const lowBlockGive = clamp(0.5 - attTac.defLine, 0, 0.5) * 2;
+        effect -= lowBlockGive * CONFIG.lowBlockTerritoryPenalty;
+
+        return effect;
+      }
+
+      function simulateDuelsMatch(payload) {
+        try {
+          const { team1, team2 } = payload || {};
+
+          if (!team1?.players?.length || !team2?.players?.length) {
+            throw new Error('Debes enviar team1 y team2 con un array "players" de 11 jugadores cada uno.');
+          }
+
+          const name1 = team1.name || 'Local';
+          const name2 = team2.name || 'Visitante';
+          const tac1 = normalizeTactics(team1.tactics);
+          const tac2 = normalizeTactics(team2.tactics);
+
+          const playersById = {};
+          for (const p of team1.players) {
+            playersById[String(p.id)] = serializePlayerForNarration(p, name1);
+          }
+          for (const p of team2.players) {
+            playersById[String(p.id)] = serializePlayerForNarration(p, name2);
+          }
+
+          const sentOff1 = new Set();
+          const sentOff2 = new Set();
+          const yellowCards = {};
+
+          // Calcular ritmo de partido (número de jugadas de ataque, independiente de tarjetas)
+          const avgPress = (tac1.press + tac2.press) / 2;
+          const avgDirect = (tac1.directness + tac2.directness) / 2;
+          const avgLowBlock = (clamp(0.5 - tac1.defLine, 0, 0.5) + clamp(0.5 - tac2.defLine, 0, 0.5));
+          const tempoShift =
+            (avgPress - 0.5) * CONFIG.tempoPressWeight +
+            (avgDirect - 0.5) * CONFIG.tempoDirectWeight -
+            avgLowBlock * CONFIG.tempoLowBlockPenalty;
+
+          const totalAttacks = Math.round(clamp(rand(CONFIG.minPlays, CONFIG.maxPlays) + tempoShift, 11, 20));
+          const minutePool = [];
+          const step = 88 / totalAttacks;
+          for (let i = 0; i < totalAttacks; i++) {
+            minutePool.push(Math.round(clamp(2 + i * step + rand(-2, 2), 1, 90)));
+          }
+          minutePool.sort((a, b) => a - b);
+
+          // Generar posibles eventos disciplinarios en ventanas separadas (sin restar jugadas de ataque)
+          const avgAggression = (tac1.aggression + tac2.aggression) / 2;
+          const cardChance = clamp(
+            CONFIG.cardCheckBase + avgAggression * CONFIG.cardCheckAggWeight,
+            CONFIG.cardCheckMin,
+            CONFIG.cardCheckMax
+          );
+          const timeline = minutePool.map((minute) => ({ minute, kind: 'ATTACK' }));
+
+          // Evaluar 12 ventanas de disciplina (~1 cada 7.5 min)
+          for (let w = 0; w < 12; w++) {
+            if (Math.random() < cardChance) {
+              const min = Math.round(clamp(5 + w * 7 + rand(-3, 3), 2, 89));
+              timeline.push({ minute: min, kind: 'CARD' });
+            }
+          }
+          timeline.sort((a, b) => {
+            if (a.minute !== b.minute) return a.minute - b.minute;
+            return a.kind === 'CARD' ? -1 : 1; // tarjetas primero si coinciden en minuto
+          });
+
+          let score1 = 0;
+          let score2 = 0;
+          const stats = {
+            team1: {
+              name: name1,
+              goals: 0,
+              possession: 50,
+              shots: { total: 0, on: 0, off: 0 },
+              saves: 0,
+              corners: 0,
+              fouls: Math.round(clamp(6 + tac1.aggression * 10 + rand(-2, 2), 4, 22)),
+              yellowCards: 0,
+              redCards: 0
+            },
+            team2: {
+              name: name2,
+              goals: 0,
+              possession: 50,
+              shots: { total: 0, on: 0, off: 0 },
+              saves: 0,
+              corners: 0,
+              fouls: Math.round(clamp(6 + tac2.aggression * 10 + rand(-2, 2), 4, 22)),
+              yellowCards: 0,
+              redCards: 0
+            }
+          };
+
+          const matchScript = [];
+          const recentActors1 = {};
+          const recentActors2 = {};
+          let attacks1 = 0;
+          let attacks2 = 0;
+
+          for (let i = 0; i < timeline.length; i++) {
+            const slot = timeline[i];
+            const minute = slot.minute;
+            const ev1 = evaluateTeam(team1, minute, sentOff1, tac1);
+            const ev2 = evaluateTeam(team2, minute, sentOff2, tac2);
+
+            if (slot.kind === 'CARD') {
+              const probTeam1Card = clamp(0.5 + (tac1.aggression - tac2.aggression) * 0.42, 0.16, 0.84);
+              const isTeam1Card = Math.random() < probTeam1Card;
+              const cardTeam = isTeam1Card ? team1 : team2;
+              const cardName = isTeam1Card ? name1 : name2;
+              const oppName = isTeam1Card ? name2 : name1;
+              const cardStats = isTeam1Card ? stats.team1 : stats.team2;
+              const cardSentOff = isTeam1Card ? sentOff1 : sentOff2;
+              const cardTac = isTeam1Card ? tac1 : tac2;
+
+              const fouler = pickFouler(cardTeam.players, cardSentOff);
+              const yellowsBefore = yellowCards[fouler.id] || 0;
+              const alreadyYellow = yellowsBefore >= 1;
+              const directRedChance = CONFIG.directRedBase + cardTac.aggression * CONFIG.directRedAggWeight;
+              const isDirectRed = Math.random() < directRedChance && cardSentOff.size < CONFIG.maxRedCardsPerTeam;
+              const scoreBefore1 = score1;
+              const scoreBefore2 = score2;
+
+              if ((alreadyYellow || isDirectRed) && cardSentOff.size < CONFIG.maxRedCardsPerTeam) {
+                cardSentOff.add(fouler.id);
+                cardStats.redCards += 1;
+                cardStats.fouls += 1;
+                matchScript.push({
+                  minute,
+                  type: 'ROJA',
+                  playType: isDirectRed ? 'ROJA_DIRECTA' : 'DOBLE_AMARILLA',
+                  team: cardName,
+                  actorId: fouler.id,
+                  actorName: fouler.name,
+                  score1,
+                  score2,
+                  text: isDirectRed
+                    ? `¡Tarjeta ROJA directa para ${fouler.name}! ${cardName} se queda con uno menos.`
+                    : `¡Segunda amarilla y expulsión para ${fouler.name}! ${cardName} jugará con uno menos.`,
+                  context: {
+                    cardTeam: cardName,
+                    opponentTeam: oppName,
+                    scoreBefore1,
+                    scoreBefore2,
+                    foulerYellowsBefore: yellowsBefore,
+                    manDown: { team1: sentOff1.size, team2: sentOff2.size },
+                    fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press) }
+                  }
+                });
+              } else {
+                yellowCards[fouler.id] = yellowsBefore + 1;
+                cardStats.yellowCards += 1;
+                cardStats.fouls += 1;
+                matchScript.push({
+                  minute,
+                  type: 'AMARILLA',
+                  playType: 'FALTA',
+                  team: cardName,
+                  actorId: fouler.id,
+                  actorName: fouler.name,
+                  score1,
+                  score2,
+                  text: `Tarjeta amarilla para ${fouler.name} (${cardName}) tras una falta.`,
+                  context: {
+                    cardTeam: cardName,
+                    opponentTeam: oppName,
+                    scoreBefore1,
+                    scoreBefore2,
+                    foulerYellowsBefore: yellowsBefore,
+                    manDown: { team1: sentOff1.size, team2: sentOff2.size },
+                    fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press) }
+                  }
+                });
+              }
+              continue;
+            }
+
+            // Reparto de jugadas de ataque según encaje táctico, control, bandas y presión
+            const pressEffect1 = computePressEffect(ev1, ev2, tac1, tac2, minute);
+            const pressEffect2 = computePressEffect(ev2, ev1, tac2, tac1, minute);
+
+            // Premia abrir a banda si realmente tienes buenos extremos/carrileros
+            const widthBlend1 = 0.25 + tac1.width * 0.40;
+            const widthBlend2 = 0.25 + tac2.width * 0.40;
+
+            // Si juegas mucho a posesión y tienes buenos pasadores, generas más volumen
+            const possAttackBonus1 = (tac1.possession - 0.5) * 3.0 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
+            const possAttackBonus2 = (tac2.possession - 0.5) * 3.0 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
+
+            const atkScore1 =
+              ev1.control * (1 - widthBlend1) + ev1.wingThreat * widthBlend1 + pressEffect1 + possAttackBonus1;
+            const atkScore2 =
+              ev2.control * (1 - widthBlend2) + ev2.wingThreat * widthBlend2 + pressEffect2 + possAttackBonus2;
+
+            const probTeam1 = clamp(
+              0.5 + (atkScore1 - atkScore2) / CONFIG.attackShareDivisor,
+              CONFIG.attackShareMin,
+              CONFIG.attackShareMax
+            );
+            const isTeam1Attacking = Math.random() < probTeam1;
+
+            if (isTeam1Attacking) attacks1 += 1;
+            else attacks2 += 1;
+
+            const attTeam = isTeam1Attacking ? team1 : team2;
+            const attEval = isTeam1Attacking ? ev1 : ev2;
+            const defEval = isTeam1Attacking ? ev2 : ev1;
+            const attTac = isTeam1Attacking ? tac1 : tac2;
+            const defTac = isTeam1Attacking ? tac2 : tac1;
+            const attSentOff = isTeam1Attacking ? sentOff1 : sentOff2;
+            const attStats = isTeam1Attacking ? stats.team1 : stats.team2;
+            const defStats = isTeam1Attacking ? stats.team2 : stats.team1;
+            const attName = isTeam1Attacking ? name1 : name2;
+            const defName = isTeam1Attacking ? name2 : name1;
+            const recentActors = isTeam1Attacking ? recentActors1 : recentActors2;
+
+            const playType = pickPlayType(attTac, defTac);
+            if (playType === 'CORNER') attStats.corners += 1;
+
+            const shooter = pickShooter(attTeam.players, playType, recentActors, attSentOff);
+            const assister = pickAssister(attTeam.players, shooter, playType, attSentOff);
+            const fatigue = getFatigueMultiplier(shooter, minute, attTac.press);
+            const shooterPosMult = getPositionMultiplier(shooter);
+
+            let goalProb = CONFIG.baseGoalProb[playType] ?? 0.21;
+            let saveProb = CONFIG.baseSaveProb[playType] ?? 0.35;
+
+            if (playType === 'PENALTI') {
+              const penDiff = getStat(shooter, 'penalties', 'tir', 75) * shooterPosMult - defEval.gkSave;
+              goalProb = clamp(CONFIG.baseGoalProb.PENALTI + penDiff * 0.0055, 0.60, 0.94);
+              saveProb = clamp(CONFIG.baseSaveProb.PENALTI - penDiff * 0.0035, 0.05, 0.28);
+            } else {
+              let attackPower = 0;
+              let defendPower = 0;
+
+              // Factores tácticos situacionales (piedra-papel-tijera)
+              const lowBlockDef = clamp(0.5 - defTac.defLine, 0, 0.5) * 2; // 0..1 si el rival defiende muy atrás
+              const highLineDef = clamp(defTac.defLine - 0.5, 0, 0.5) * 2; // 0..1 si el rival defiende muy adelantado
+
+              if (playType === 'CORNER' || playType === 'CENTRO_ALTO') {
+                // Calidad del centro + potencial aéreo del rematador
+                const crossQualityBonus = (attEval.crosserQuality - 82) * 0.30;
+                const aerialExposureBonus = lowBlockDef * CONFIG.lowBlockAerialExposure;
+                const cornerBonus = playType === 'CENTRO_ALTO' ? 3.5 : 0; // centro en juego es más claro que córner
+                attackPower =
+                  getAerialRating(shooter) * fatigue * shooterPosMult +
+                  crossQualityBonus +
+                  aerialExposureBonus +
+                  cornerBonus;
+                defendPower = defEval.aerialDef * 0.60 + defEval.gkSave * 0.40;
+              } else if (playType === 'CONTRA') {
+                // Línea alta + presión rival dejan mucho espacio a la espalda (salvo que los DFC sean muy rápidos)
+                const paceMitigation = clamp((defEval.defPace - 78) * 0.28, -2, 6);
+                const spaceBonus =
+                  (defTac.defLine - 0.5) * CONFIG.highLineContraSpace +
+                  defTac.press * 3.5 +
+                  (attTac.directness - 0.5) * 4.0 -
+                  highLineDef * paceMitigation;
+                attackPower =
+                  (getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.55 + getStat(shooter, 'finishing', 'tir', 75) * 0.45) *
+                    fatigue *
+                    shooterPosMult +
+                  spaceBonus;
+                defendPower = defEval.defense * 0.44 + defEval.gkSave * 0.56;
+              } else if (playType === 'BANDA') {
+                const widthSynergy = (attTac.width - 0.5) * 3.5;
+                attackPower =
+                  (getStat(shooter, 'finishing', 'tir', 75) * 0.62 +
+                    getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.28 +
+                    getStat(shooter, 'dribbling', 'reg', 75) * 0.10) *
+                    fatigue *
+                    shooterPosMult +
+                  widthSynergy;
+                defendPower =
+                  defEval.defense * 0.50 + defEval.gkSave * 0.50 + lowBlockDef * CONFIG.lowBlockBandDefBonus;
+              } else {
+                // CENTRO: el bloque bajo cierra espacios interiores; tiki-taka con mucho pase filtra mejor
+                const assocBonus = (attTac.possession - 0.5) * 2.5;
+                attackPower =
+                  (getStat(shooter, 'finishing', 'tir', 75) * 0.68 + getStat(shooter, 'dribbling', 'reg', 75) * 0.32) *
+                    fatigue *
+                    shooterPosMult +
+                  assocBonus;
+                defendPower =
+                  defEval.defense * 0.48 + defEval.gkSave * 0.52 + lowBlockDef * CONFIG.lowBlockCentralDefBonus;
+              }
+
+              const diff = attackPower - defendPower;
+              goalProb = clamp(goalProb + diff * CONFIG.goalDiffSlope, CONFIG.goalProbMin, CONFIG.goalProbMax);
+              saveProb = clamp(saveProb - diff * 0.004, CONFIG.saveProbMin, CONFIG.saveProbMax);
+            }
+
+            const outcome = Math.random();
+            const scoreBefore1 = score1;
+            const scoreBefore2 = score2;
+            const strikeDetail = pickStrikeDetail(shooter, playType);
+            const gk = defEval.gk;
+            const fatigueCtx = {
+              shooter: getFatiguePct(shooter, minute, attTac.press),
+              ...(assister ? { assist: getFatiguePct(assister, minute, attTac.press) } : {}),
+              gk: getFatiguePct(gk, minute, defTac.press)
+            };
+            const basePlayContext = {
+              attackingTeam: attName,
+              defendingTeam: defName,
+              scoreBefore1,
+              scoreBefore2,
+              gkId: gk.id,
+              gkName: gk.name,
+              ...(assister ? { assistId: assister.id, assistName: assister.name } : {}),
+              strikeDetail,
+              manDown: { team1: sentOff1.size, team2: sentOff2.size },
+              fatiguePct: fatigueCtx
+            };
+            attStats.shots.total += 1;
+
+            if (outcome < goalProb) {
+              attStats.shots.on += 1;
+              attStats.goals += 1;
+              if (isTeam1Attacking) score1 += 1;
+              else score2 += 1;
+
+              recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+              let text = `¡GOOOL de ${shooter.name}! (${attName})`;
+              if (playType === 'PENALTI') {
+                text = `¡GOOOL de penalti de ${shooter.name} para ${attName}!`;
+              } else if (playType === 'CORNER') {
+                text = `¡GOOOL de ${shooter.name}! Cabezazo a la salida del córner${assister ? ` botado por ${assister.name}` : ''}.`;
+              } else if (playType === 'CENTRO_ALTO') {
+                text = `¡GOOOL de ${shooter.name}! Cabezazo tras un centro al área${assister ? ` de ${assister.name}` : ''}.`;
+              } else if (playType === 'CONTRA') {
+                text = `¡GOOOL de ${shooter.name} al contragolpe${assister ? ` tras pase de ${assister.name}` : ''}!`;
+              } else if (playType === 'BANDA') {
+                text = `¡GOOOL de ${shooter.name}! Define tras jugada por banda${assister ? ` con asistencia de ${assister.name}` : ''}.`;
+              } else if (assister) {
+                text = `¡GOOOL de ${shooter.name} tras asistencia de ${assister.name}!`;
+              }
+
+              matchScript.push({
+                minute,
+                type: 'GOL',
+                playType,
+                team: attName,
+                actorId: shooter.id,
+                actorName: shooter.name,
+                assistId: assister ? assister.id : null,
+                assistName: assister ? assister.name : null,
+                score1,
+                score2,
+                text,
+                context: basePlayContext
+              });
+            } else if (outcome < goalProb + saveProb) {
+              attStats.shots.on += 1;
+              defStats.saves += 1;
+
+              recentActors[gk.id] = (recentActors[gk.id] || 0) + 0.5;
+
+              const text =
+                playType === 'PENALTI'
+                  ? `¡PARADÓN de ${gk.name}! Le detiene el penalti a ${shooter.name}.`
+                  : `¡PARADÓN de ${gk.name}! Salva a ${defName} tras un remate de ${shooter.name}.`;
+
+              matchScript.push({
+                minute,
+                type: 'PARADON',
+                playType,
+                team: defName,
+                actorId: gk.id,
+                actorName: gk.name,
+                shooterId: shooter.id,
+                shooterName: shooter.name,
+                score1,
+                score2,
+                text,
+                context: basePlayContext
+              });
+            } else {
+              attStats.shots.off += 1;
+              recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+              const text =
+                playType === 'PENALTI'
+                  ? `¡FUERA! ${shooter.name} falla el penalti para ${attName}.`
+                  : playType === 'CORNER' || playType === 'CENTRO_ALTO'
+                  ? `Remate de cabeza de ${shooter.name} (${attName}) que sale rozando el larguero.`
+                  : `Ocasión clara de ${shooter.name} (${attName}), pero su disparo se marcha fuera.`;
+
+              matchScript.push({
+                minute,
+                type: 'OCASION',
+                playType,
+                team: attName,
+                actorId: shooter.id,
+                actorName: shooter.name,
+                assistId: assister ? assister.id : null,
+                assistName: assister ? assister.name : null,
+                score1,
+                score2,
+                text,
+                context: basePlayContext
+              });
+            }
+          }
+
+          // Posesión final coherente con el control, la táctica y el volumen real de ataques
+          const baseEval1 = evaluateTeam(team1, 30, new Set(), tac1);
+          const baseEval2 = evaluateTeam(team2, 30, new Set(), tac2);
+          const totalAtk = Math.max(1, attacks1 + attacks2);
+          const atkShareDiff = (attacks1 / totalAtk - 0.5) * 20;
+          const tacticPossBias =
+            (tac1.possession - tac2.possession) * 18 -
+            (tac1.directness - tac2.directness) * 7 +
+            (tac1.defLine - tac2.defLine) * 5;
+          const possDiff = (baseEval1.control - baseEval2.control) * 0.45 + tacticPossBias + atkShareDiff * 0.5;
+          const possession1 = Math.round(clamp(50 + possDiff + rand(-3, 3), 26, 74));
+          stats.team1.possession = possession1;
+          stats.team2.possession = 100 - possession1;
+
+          return {
+            score1,
+            score2,
+            tacticsApplied: {
+              team1: tac1,
+              team2: tac2
+            },
+            tacticsText: {
+              team1: team1.tactic || '',
+              team2: team2.tactic || ''
+            },
+            formations: {
+              team1: team1.formation || '',
+              team2: team2.formation || ''
+            },
+            playersById,
+            matchScript,
+            stats
+          };
+        } catch (error) {
+          console.error('Error en la simulación:', error);
+          throw new Error('Error interno al simular el partido: ' + error.message);
+        }
+      }
+
+      window.simulateDuelsMatch = simulateDuelsMatch;
+    })();
+  </script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ochre: '#C8B13B',
+            ochreDark: '#BDA235',
+            ink: '#1A1612',
+            burgundy: '#6E1F18',
+            navy: '#1F3A52',
+            cream: '#EFE5C6',
+            creamDark: '#E2D4AB',
+            oldgold: '#D4AF37',
+            pitch: '#4A5D3B',
+            pitchDark: '#3E4F31'
+          },
+          fontFamily: {
+            poster: ['Anton', 'Oswald', 'sans-serif'],
+            display: ['Oswald', 'sans-serif'],
+            serif: ['Lora', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ochre: #C8B13B;
+      --ochre-dark: #BDA235;
+      --ink: #1A1612;
+      --burgundy: #6E1F18;
+      --navy: #1F3A52;
+      --cream: #EFE5C6;
+      --gold: #D4AF37;
+    }
+
+    body {
+      background-color: var(--ochre);
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(239, 229, 198, 0.22) 0%, rgba(189, 162, 53, 0.35) 58%, rgba(26, 22, 18, 0.58) 100%),
+        repeating-radial-gradient(circle at 0 0, rgba(26, 22, 18, 0.025) 0, rgba(26, 22, 18, 0.025) 2px, transparent 2px, transparent 6px);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: 'Lora', Georgia, serif;
+      min-height: 100vh;
+    }
+
+    /* Marco doble tipo cartel vintage */
+    .poster-frame {
+      background-color: var(--cream);
+      border: 3px solid var(--ink);
+      box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--ink), 6px 10px 0 rgba(26, 22, 18, 0.28);
+    }
+
+    .vintage-card {
+      background-color: var(--cream);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(26, 22, 18, 0.85);
+    }
+
+    .vintage-btn {
+      font-family: 'Oswald', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+    .vintage-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .vintage-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+    .vintage-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Tablero de pizarra vintage para alineación */
+    .pitch-board {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          #4B5E3C 0px,
+          #4B5E3C 34px,
+          #435535 34px,
+          #435535 68px
+        );
+      border: 3px solid var(--ink);
+      box-shadow: inset 0 0 28px rgba(26, 22, 18, 0.45), 3px 3px 0 var(--ink);
+      position: relative;
+    }
+
+    /* Scrollbar sutil vintage */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E2D4AB;
+      border-left: 1px solid #1A1612;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1A1612;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6E1F18;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.85); }
+      50% { box-shadow: 0 0 0 8px rgba(212, 175, 55, 0); }
+    }
+    .selected-slot {
+      animation: pulseGold 1.4s infinite;
+      border-color: #D4AF37 !important;
+      transform: translate(-50%, -50%) scale(1.08) !important;
+      z-index: 30 !important;
+    }
+
+    .text-poster {
+      font-family: 'Anton', 'Oswald', sans-serif;
+      letter-spacing: 0.03em;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6">
+
+  <!-- CONTENEDOR TOAST (sin alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MODAL API KEY GEMINI (Discreto) -->
+  <div id="api-modal" class="fixed inset-0 z-50 bg-ink/70 hidden items-center justify-center p-4">
+    <div class="poster-frame max-w-md w-full p-6 relative">
+      <button onclick="closeApiModal()" class="absolute top-3 right-3 vintage-btn bg-cream px-2 py-0.5 text-sm font-bold">✕</button>
+      <div class="text-center mb-4">
+        <div class="text-oldgold text-sm tracking-[0.3em]">★ ★ ★</div>
+        <h3 class="font-display font-bold text-2xl uppercase tracking-wider mt-1">Pizarra y Narración con IA</h3>
+        <p class="font-serif text-xs text-ink/80 mt-1">
+          Opcional: introduce tu API Key de Gemini para traducir tus tácticas de texto libre a los 7 diales y redactar una narración emocionante del partido. Se guarda solo en tu navegador (<code>localStorage</code>).
+        </p>
+      </div>
+      <div class="space-y-3">
+        <input id="gemini-key-input" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 bg-white border-2 border-ink font-mono text-sm focus:outline-none focus:border-burgundy" />
+        <div class="flex gap-2 justify-end">
+          <button onclick="clearGeminiKey()" class="vintage-btn bg-creamDark px-3 py-1.5 text-xs font-bold">Borrar clave</button>
+          <button onclick="saveGeminiKey()" class="vintage-btn bg-navy text-cream px-4 py-1.5 text-xs font-bold">Guardar clave</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="max-w-7xl mx-auto">
+
+    <!-- CABECERA ESTILO CARTEL DE ÉPOCA -->
+    <header class="poster-frame p-4 sm:p-6 mb-6 text-center relative overflow-hidden">
+      <div class="flex items-center justify-between text-[11px] font-display uppercase tracking-[0.2em] border-b-2 border-ink pb-2 mb-3">
+        <span>Edición Especial de Coleccionista</span>
+        <span class="hidden sm:inline text-burgundy font-bold">★ Temporada Histórica ★</span>
+        <span>Presupuesto: 2.500.000 D</span>
+      </div>
+
+      <div class="flex flex-col items-center">
+        <div class="text-burgundy text-sm sm:text-base tracking-[0.35em] font-bold">★ ★ ★ ★ ★</div>
+        <h1 class="text-poster text-5xl sm:text-7xl uppercase leading-none text-ink mt-1">
+          DUELOS <span class="text-burgundy">DE ORO</span>
+        </h1>
+        <p class="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-navy font-semibold mt-2">
+          Simulador de Fútbol Histórico por Turnos
+        </p>
+      </div>
+
+      <!-- NAVEGACIÓN DE LAS 4 FASES -->
+      <nav class="mt-5 pt-4 border-t-2 border-ink grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <button id="tab-1" onclick="goToPhase(1)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-ink text-cream">
+          I. Draft por Turnos
+        </button>
+        <button id="tab-2" onclick="goToPhase(2)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
+          II. Alineación Visual
+        </button>
+        <button id="tab-3" onclick="goToPhase(3)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
+          III. Pizarra Táctica
+        </button>
+        <button id="tab-4" onclick="goToPhase(4)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
+          IV. El Partido
+        </button>
+      </nav>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- FASE 1: DRAFT POR TURNOS                   -->
+    <!-- ========================================== -->
+    <section id="phase-1" class="space-y-5">
+      <!-- Barra superior de estado del draft -->
+      <div class="vintage-card p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Equipo 1 Summary -->
+          <div id="turn-card-1" class="lg:col-span-4 border-2 border-navy bg-navy text-cream p-3 transition-all">
+            <div class="flex justify-between items-center">
+              <span class="font-display font-bold text-lg uppercase tracking-wider">Equipo 1 (Local)</span>
+              <span id="badge-turn-1" class="text-[11px] font-display uppercase px-2 py-0.5 bg-oldgold text-ink font-bold">TURNO</span>
+            </div>
+            <div class="flex justify-between items-baseline mt-1 font-display">
+              <span class="text-sm">Plantilla: <strong id="t1-count">0</strong>/13</span>
+              <span class="text-lg font-bold text-oldgold"><span id="t1-budget">2.500.000</span> D</span>
+            </div>
+          </div>
+
+          <!-- VS Central + Controles -->
+          <div class="lg:col-span-4 text-center flex flex-col items-center gap-2">
+            <div class="text-poster text-4xl text-burgundy leading-none">VS</div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              <button onclick="switchTurn()" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">⇄ Cambiar turno</button>
+              <button onclick="autoCompleteDraft()" class="vintage-btn bg-oldgold text-ink px-2.5 py-1 text-xs font-bold">⚡ Auto-completar</button>
+              <button onclick="resetDraft()" class="vintage-btn bg-burgundy text-cream px-2.5 py-1 text-xs font-bold">↺ Reiniciar</button>
+            </div>
+          </div>
+
+          <!-- Equipo 2 Summary -->
+          <div id="turn-card-2" class="lg:col-span-4 border-2 border-burgundy bg-burgundy text-cream p-3 opacity-80 transition-all">
+            <div class="flex justify-between items-center">
+              <span class="font-display font-bold text-lg uppercase tracking-wider">Equipo 2 (Visitante)</span>
+              <span id="badge-turn-2" class="hidden text-[11px] font-display uppercase px-2 py-0.5 bg-oldgold text-ink font-bold">TURNO</span>
+            </div>
+            <div class="flex justify-between items-baseline mt-1 font-display">
+              <span class="text-sm">Plantilla: <strong id="t2-count">0</strong>/13</span>
+              <span class="text-lg font-bold text-oldgold"><span id="t2-budget">2.500.000</span> D</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuerpo del Draft: 3 columnas (Equipo 1 | Mercado | Equipo 2) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <!-- Lista Equipo 1 -->
+        <div class="xl:col-span-3 vintage-card overflow-hidden">
+          <div class="bg-navy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
+            <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Local</h3>
+            <span class="text-xs font-display text-oldgold">★ 11+2 ★</span>
+          </div>
+          <div id="team1-roster" class="p-2.5 space-y-1.5 max-h-[540px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Mercado de Jugadores Históricos -->
+        <div class="xl:col-span-6 vintage-card overflow-hidden">
+          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-display font-bold uppercase tracking-wider text-lg">Álbum de Fichajes Históricos</h3>
+            <button onclick="goToPhase(2)" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
+              Ir a Alineación ▶
+            </button>
+          </div>
+
+          <!-- Buscador y filtros por posición -->
+          <div class="p-3 bg-creamDark border-b-2 border-ink space-y-2.5">
+            <input id="player-search" type="text" oninput="renderMarket()" placeholder="Buscar jugador por nombre, país o época..." class="w-full px-3 py-1.5 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" />
+            <div id="pos-filters" class="flex flex-wrap gap-1.5">
+              <!-- Se genera por JS -->
+            </div>
+          </div>
+
+          <!-- Grid de cartas de jugadores -->
+          <div id="market-grid" class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[480px] overflow-y-auto bg-cream"></div>
+        </div>
+
+        <!-- Lista Equipo 2 -->
+        <div class="xl:col-span-3 vintage-card overflow-hidden">
+          <div class="bg-burgundy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
+            <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Visitante</h3>
+            <span class="text-xs font-display text-oldgold">★ 11+2 ★</span>
+          </div>
+          <div id="team2-roster" class="p-2.5 space-y-1.5 max-h-[540px] overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- FASE 2: ALINEACIÓN VISUAL                  -->
+    <!-- ========================================== -->
+    <section id="phase-2" class="hidden space-y-5">
+      <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra de Alineación</h2>
+          <p class="font-serif text-xs text-ink/80">
+            Haz clic en dos jugadores del mismo equipo (titulares o suplentes) para intercambiarlos de posición.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="goToPhase(1)" class="vintage-btn bg-creamDark px-3 py-1.5 text-sm font-bold">◀ Volver al Draft</button>
+          <button onclick="goToPhase(3)" class="vintage-btn bg-burgundy text-cream px-4 py-1.5 text-sm font-bold">Ir a Táctica ▶</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pizarra Equipo 1 -->
+        <div class="vintage-card p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-ink pb-2">
+            <div>
+              <h3 class="font-display font-bold text-xl uppercase text-navy">Equipo 1 — Local</h3>
+              <span class="font-display text-xs uppercase text-ink/70">Media XI: <strong id="lineup-ovr-1">0</strong> OVR</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="formation-1" onchange="changeFormation(1, this.value)" class="border-2 border-ink bg-white font-display font-bold text-sm px-2 py-1 focus:outline-none">
+                <option value="4-3-3">4-3-3</option>
+                <option value="4-4-2">4-4-2</option>
+                <option value="4-5-1">4-5-1</option>
+                <option value="4-2-3-1">4-2-3-1</option>
+                <option value="3-5-2">3-5-2</option>
+                <option value="5-3-2">5-3-2</option>
+              </select>
+              <button onclick="autoPlaceTeam(1)" class="vintage-btn bg-navy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
+            </div>
+          </div>
+
+          <div id="pitch-1" class="pitch-board w-full aspect-[4/5] max-w-[460px] mx-auto overflow-hidden"></div>
+
+          <div>
+            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-navy">Banquillo (2 Suplentes)</div>
+            <div id="bench-1" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Pizarra Equipo 2 -->
+        <div class="vintage-card p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-ink pb-2">
+            <div>
+              <h3 class="font-display font-bold text-xl uppercase text-burgundy">Equipo 2 — Visitante</h3>
+              <span class="font-display text-xs uppercase text-ink/70">Media XI: <strong id="lineup-ovr-2">0</strong> OVR</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="formation-2" onchange="changeFormation(2, this.value)" class="border-2 border-ink bg-white font-display font-bold text-sm px-2 py-1 focus:outline-none">
+                <option value="4-3-3">4-3-3</option>
+                <option value="4-4-2">4-4-2</option>
+                <option value="4-5-1">4-5-1</option>
+                <option value="4-2-3-1">4-2-3-1</option>
+                <option value="3-5-2">3-5-2</option>
+                <option value="5-3-2">5-3-2</option>
+              </select>
+              <button onclick="autoPlaceTeam(2)" class="vintage-btn bg-burgundy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
+            </div>
+          </div>
+
+          <div id="pitch-2" class="pitch-board w-full aspect-[4/5] max-w-[460px] mx-auto overflow-hidden"></div>
+
+          <div>
+            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-burgundy">Banquillo (2 Suplentes)</div>
+            <div id="bench-2" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- FASE 3: PIZARRA TÁCTICA                    -->
+    <!-- ========================================== -->
+    <section id="phase-3" class="hidden space-y-5">
+      <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra Táctica de los Místers</h2>
+          <p class="font-serif text-xs text-ink/80">
+            Define la estrategia de cada equipo con un preset rápido o con tus propias palabras.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openApiModal()" class="vintage-btn bg-creamDark px-3 py-1.5 text-xs font-bold flex items-center gap-1.5" title="Configurar API Key opcional de Gemini">
+            <span id="gemini-status-dot" class="inline-block w-2 h-2 rounded-full bg-ink/40"></span>
+            API Gemini (Opcional)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Táctica Equipo 1 -->
+        <div class="vintage-card p-5 space-y-4">
+          <div class="flex justify-between items-center border-b-2 border-navy pb-2">
+            <div>
+              <h3 class="font-display font-bold text-2xl uppercase text-navy">Equipo 1 — Local</h3>
+              <span class="font-display text-xs uppercase tracking-wider text-ink/70" id="tactic-form-1">Formación: 4-3-3</span>
+            </div>
+            <div class="bg-navy text-cream px-3 py-1.5 border-2 border-ink text-center">
+              <div class="text-[10px] font-display uppercase leading-none">Media XI</div>
+              <div class="text-poster text-2xl leading-none mt-0.5 text-oldgold" id="tactic-ovr-1">0</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-display text-xs uppercase font-bold mb-1.5">Presets rápidos</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPreset(1, 'Presión alta')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Presión alta</button>
+              <button onclick="applyPreset(1, 'Contragolpe')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Contragolpe</button>
+              <button onclick="applyPreset(1, 'Tiki-taka')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Tiki-taka</button>
+              <button onclick="applyPreset(1, 'Autobús')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Autobús</button>
+              <button onclick="applyPreset(1, 'Juego por bandas')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Juego por bandas</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-display text-xs uppercase font-bold mb-1">Instrucciones del entrenador (texto libre)</label>
+            <textarea id="tactic-text-1" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-navy" placeholder="Ej: Presión alta tras pérdida, posesión paciente buscando pases filtrados por dentro y línea defensiva adelantada...">Dominar el balón con posesión paciente, buscar espacios por dentro con pases cortos y mantener una presión alta constante tras pérdida.</textarea>
+          </div>
+        </div>
+
+        <!-- Táctica Equipo 2 -->
+        <div class="vintage-card p-5 space-y-4">
+          <div class="flex justify-between items-center border-b-2 border-burgundy pb-2">
+            <div>
+              <h3 class="font-display font-bold text-2xl uppercase text-burgundy">Equipo 2 — Visitante</h3>
+              <span class="font-display text-xs uppercase tracking-wider text-ink/70" id="tactic-form-2">Formación: 4-3-3</span>
+            </div>
+            <div class="bg-burgundy text-cream px-3 py-1.5 border-2 border-ink text-center">
+              <div class="text-[10px] font-display uppercase leading-none">Media XI</div>
+              <div class="text-poster text-2xl leading-none mt-0.5 text-oldgold" id="tactic-ovr-2">0</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-display text-xs uppercase font-bold mb-1.5">Presets rápidos</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPreset(2, 'Presión alta')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Presión alta</button>
+              <button onclick="applyPreset(2, 'Contragolpe')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Contragolpe</button>
+              <button onclick="applyPreset(2, 'Tiki-taka')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Tiki-taka</button>
+              <button onclick="applyPreset(2, 'Autobús')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Autobús</button>
+              <button onclick="applyPreset(2, 'Juego por bandas')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Juego por bandas</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-display text-xs uppercase font-bold mb-1">Instrucciones del entrenador (texto libre)</label>
+            <textarea id="tactic-text-2" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" placeholder="Ej: Bloque bajo muy sólido, robo rápido y balones largos a la espalda de la defensa...">Bloque medio-bajo compacto, recuperar rápido en mediocampo y lanzar contragolpes verticales a las bandas aprovechando la velocidad.</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón principal de simulación -->
+      <div class="text-center py-2">
+        <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-ink text-oldgold px-8 py-4 text-2xl sm:text-3xl text-poster tracking-wider inline-flex items-center gap-3">
+          <span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>
+        </button>
+        <p class="font-serif text-xs text-ink/80 mt-2">
+          Motor de simulación integrado (funciona sin servidor, 100% en este archivo)
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- FASE 4: PARTIDO                            -->
+    <!-- ========================================== -->
+    <section id="phase-4" class="hidden space-y-5">
+      <!-- Marcador estilo tablero clásico -->
+      <div class="poster-frame p-4">
+        <div class="grid grid-cols-11 items-center gap-2 text-center">
+          <div class="col-span-4 bg-navy text-cream py-2 px-3 border-2 border-ink">
+            <div class="font-display text-xs sm:text-sm uppercase tracking-wider text-oldgold">Local</div>
+            <div class="font-display font-bold text-lg sm:text-2xl uppercase truncate">Equipo 1</div>
+          </div>
+
+          <div class="col-span-3 flex flex-col items-center justify-center">
+            <div class="bg-ink text-cream px-4 py-1 border-2 border-ink text-poster text-3xl sm:text-5xl leading-none tracking-wider">
+              <span id="score-1">0</span> - <span id="score-2">0</span>
+            </div>
+            <div class="font-display font-bold text-xs sm:text-sm uppercase tracking-widest mt-1 text-burgundy">
+              MIN <span id="match-minute">0</span>'
+            </div>
+          </div>
+
+          <div class="col-span-4 bg-burgundy text-cream py-2 px-3 border-2 border-ink">
+            <div class="font-display text-xs sm:text-sm uppercase tracking-wider text-oldgold">Visitante</div>
+            <div class="font-display font-bold text-lg sm:text-2xl uppercase truncate">Equipo 2</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas 2D del partido -->
+      <div class="vintage-card p-3 sm:p-4 bg-ink/95">
+        <div class="relative w-full max-w-[960px] mx-auto">
+          <canvas id="match-canvas" width="960" height="540" class="w-full h-auto block border-2 border-cream/80"></canvas>
+        </div>
+
+        <!-- Controles de reproducción -->
+        <div class="mt-4 flex flex-wrap justify-center items-center gap-2 sm:gap-3">
+          <button id="btn-prev" onclick="prevEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">◀ Anterior</button>
+          <button id="btn-play" onclick="toggleAutoPlay()" class="vintage-btn bg-oldgold text-ink px-5 py-2 text-sm font-bold min-w-[140px]">▶ Auto-play</button>
+          <button id="btn-next" onclick="nextEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">Siguiente ▶</button>
+          <button onclick="resetForNewMatch()" class="vintage-btn bg-burgundy text-cream px-4 py-2 text-sm font-bold">★ Nuevo partido</button>
+        </div>
+      </div>
+
+      <!-- Crónica Deportiva Vintage (sin spoilers) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 vintage-card overflow-hidden">
+          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-display font-bold uppercase tracking-wider">Crónica del Encuentro</h3>
+            <div class="flex items-center gap-2">
+              <span id="narration-badge" class="text-xs font-display text-oldgold">★ Minuto a Minuto ★</span>
+              <button id="btn-toggle-narration" onclick="toggleNarrationSource()" class="hidden vintage-btn bg-creamDark text-ink px-2 py-0.5 text-[10px] font-bold">
+                Ver base
+              </button>
+              <button id="btn-narrate-ai" onclick="narrateCurrentMatch()" class="hidden vintage-btn bg-oldgold text-ink px-2 py-0.5 text-[10px] font-bold">
+                🎙️ Narrar con IA
+              </button>
+            </div>
+          </div>
+          <div id="match-feed" class="p-4 space-y-2.5 max-h-[420px] overflow-y-auto bg-cream">
+            <div class="text-center font-serif italic text-ink/70 py-8">
+              Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de Estadísticas Finales (se muestra al finalizar) -->
+        <div class="lg:col-span-5 vintage-card overflow-hidden">
+          <div class="bg-burgundy text-cream px-4 py-2.5 border-b-2 border-ink flex justify-between items-center">
+            <h3 class="font-display font-bold uppercase tracking-wider">Estadísticas Oficiales</h3>
+            <span id="stats-badge" class="text-[11px] font-display uppercase bg-oldgold text-ink px-2 py-0.5 font-bold">En juego</span>
+          </div>
+          <div id="match-stats-panel" class="p-4 bg-cream">
+            <div class="text-center font-serif italic text-ink/70 py-8 text-sm">
+              Las estadísticas oficiales se publicarán al sonar el pitido final.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================
+    // ESTADO GLOBAL
+    // =========================================================
+    const INITIAL_BUDGET = 2500000;
+    const MAX_SQUAD = 13; // 11 titulares + 2 suplentes
+    const POSITIONS = ['ALL', 'POR', 'LD', 'LI', 'DFC', 'MCD', 'MCO', 'EXT', 'DEL'];
+
+    const FORMATIONS = {
+      '4-3-3': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'LI', x: 15, y: 72 }, { role: 'DFC', x: 37, y: 76 }, { role: 'DFC', x: 63, y: 76 }, { role: 'LD', x: 85, y: 72 },
+        { role: 'MCD', x: 50, y: 55 }, { role: 'MCO', x: 30, y: 42 }, { role: 'MCO', x: 70, y: 42 },
+        { role: 'EXT', x: 18, y: 22 }, { role: 'DEL', x: 50, y: 16 }, { role: 'EXT', x: 82, y: 22 }
+      ],
+      '4-4-2': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'LI', x: 15, y: 72 }, { role: 'DFC', x: 37, y: 76 }, { role: 'DFC', x: 63, y: 76 }, { role: 'LD', x: 85, y: 72 },
+        { role: 'EXT', x: 16, y: 46 }, { role: 'MCD', x: 38, y: 50 }, { role: 'MCO', x: 62, y: 50 }, { role: 'EXT', x: 84, y: 46 },
+        { role: 'DEL', x: 36, y: 19 }, { role: 'DEL', x: 64, y: 19 }
+      ],
+      '4-5-1': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'LI', x: 15, y: 72 }, { role: 'DFC', x: 37, y: 76 }, { role: 'DFC', x: 63, y: 76 }, { role: 'LD', x: 85, y: 72 },
+        { role: 'EXT', x: 14, y: 44 }, { role: 'MCD', x: 32, y: 52 }, { role: 'MCO', x: 50, y: 38 }, { role: 'MCD', x: 68, y: 52 }, { role: 'EXT', x: 86, y: 44 },
+        { role: 'DEL', x: 50, y: 17 }
+      ],
+      '4-2-3-1': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'LI', x: 15, y: 72 }, { role: 'DFC', x: 37, y: 76 }, { role: 'DFC', x: 63, y: 76 }, { role: 'LD', x: 85, y: 72 },
+        { role: 'MCD', x: 35, y: 56 }, { role: 'MCD', x: 65, y: 56 },
+        { role: 'EXT', x: 20, y: 36 }, { role: 'MCO', x: 50, y: 34 }, { role: 'EXT', x: 80, y: 36 },
+        { role: 'DEL', x: 50, y: 16 }
+      ],
+      '3-5-2': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'DFC', x: 26, y: 75 }, { role: 'DFC', x: 50, y: 78 }, { role: 'DFC', x: 74, y: 75 },
+        { role: 'LI', x: 14, y: 48 }, { role: 'MCD', x: 34, y: 55 }, { role: 'MCO', x: 50, y: 40 }, { role: 'MCD', x: 66, y: 55 }, { role: 'LD', x: 86, y: 48 },
+        { role: 'DEL', x: 36, y: 18 }, { role: 'DEL', x: 64, y: 18 }
+      ],
+      '5-3-2': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'LI', x: 12, y: 66 }, { role: 'DFC', x: 30, y: 76 }, { role: 'DFC', x: 50, y: 78 }, { role: 'DFC', x: 70, y: 76 }, { role: 'LD', x: 88, y: 66 },
+        { role: 'MCD', x: 32, y: 48 }, { role: 'MCO', x: 50, y: 42 }, { role: 'MCD', x: 68, y: 48 },
+        { role: 'DEL', x: 36, y: 19 }, { role: 'DEL', x: 64, y: 19 }
+      ]
+    };
+
+    const TACTIC_PRESETS = {
+      'Presión alta': 'Presión alta e intensa tras pérdida, línea defensiva muy adelantada, recuperación en campo contrario y ataques rápidos por dentro y bandas.',
+      'Contragolpe': 'Bloque medio-bajo disciplinado, espera paciente en campo propio y salidas explosivas al contragolpe con pases largos y verticales.',
+      'Tiki-taka': 'Posesión dominante y paciente, juego asociativo de pases cortos y precisos buscando filtraciones interiores y control total del ritmo.',
+      'Autobús': 'Línea defensiva muy replegada y compacta, máximo rigor táctico atrás, cierre de espacios y balones directos buscando balón parado o error rival.',
+      'Juego por bandas': 'Amplitud máxima en el campo, circulación rápida hacia los extremos y laterales doblando para bombardear el área con centros.'
+    };
+
+    let state = {
+      currentPhase: 1,
+      turn: 1,
+      posFilter: 'ALL',
+      team1: [],
+      team2: [],
+      budget1: INITIAL_BUDGET,
+      budget2: INITIAL_BUDGET,
+      formation1: '4-3-3',
+      formation2: '4-3-3',
+      selectedSwap: null, // { team, index }
+      matchData: null,
+      eventIndex: -1,
+      autoPlayTimer: null,
+      narrationMode: 'ai',
+      narrationModel: null
+    };
+
+    // =========================================================
+    // UTILIDADES Y TOAST
+    // =========================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-cream text-ink border-ink',
+        success: 'bg-navy text-cream border-oldgold',
+        error: 'bg-burgundy text-cream border-oldgold',
+        gold: 'bg-oldgold text-ink border-ink'
+      };
+      el.className = `pointer-events-auto border-2 px-4 py-2.5 shadow-[3px_3px_0_#1A1612] font-display text-sm uppercase tracking-wide transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('es-ES');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function shortName(fullName) {
+      const parts = (fullName || '').trim().split(/\s+/);
+      if (parts.length <= 1) return fullName;
+      return parts[parts.length - 1];
+    }
+
+    function getPlayers() {
+      return (typeof PLAYERS !== 'undefined' && Array.isArray(PLAYERS)) ? PLAYERS : [];
+    }
+
+    function isDrafted(id) {
+      return state.team1.some(p => p.id === id) || state.team2.some(p => p.id === id);
+    }
+
+    function calcTeamOvr(team) {
+      const starters = team.slice(0, 11);
+      if (!starters.length) return 0;
+      const sum = starters.reduce((acc, p) => acc + (p.ovr || 0), 0);
+      return (sum / starters.length).toFixed(1);
+    }
+
+    // =========================================================
+    // NAVEGACIÓN DE FASES
+    // =========================================================
+    function goToPhase(phase) {
+      if (phase >= 2 && (state.team1.length < 11 || state.team2.length < 11)) {
+        showToast('Necesitas al menos 11 jugadores por equipo. Usa "Auto-completar" si quieres rapidez.', 'error');
+        return;
+      }
+      if (phase === 4 && !state.matchData) {
+        showToast('Primero simula el partido desde la Pizarra Táctica.', 'error');
+        return;
+      }
+
+      if (phase !== 4) stopAutoPlay();
+
+      state.currentPhase = phase;
+      [1, 2, 3, 4].forEach(n => {
+        document.getElementById(`phase-${n}`).classList.toggle('hidden', n !== phase);
+        const tab = document.getElementById(`tab-${n}`);
+        if (n === phase) {
+          tab.className = 'vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-ink text-oldgold';
+        } else {
+          tab.className = 'vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink';
+        }
+      });
+
+      if (phase === 2) renderLineups();
+      if (phase === 3) renderTactics();
+      if (phase === 4) {
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+      }
+    }
+
+    // =========================================================
+    // FASE 1: DRAFT POR TURNOS
+    // =========================================================
+    function renderPosFilters() {
+      const container = document.getElementById('pos-filters');
+      container.innerHTML = POSITIONS.map(pos => {
+        const active = state.posFilter === pos;
+        const label = pos === 'ALL' ? 'Todos' : pos;
+        return `<button onclick="setPosFilter('${pos}')" class="vintage-btn px-2.5 py-0.5 text-xs font-bold ${active ? 'bg-ink text-oldgold' : 'bg-cream text-ink'}">${label}</button>`;
+      }).join('');
+    }
+
+    function setPosFilter(pos) {
+      state.posFilter = pos;
+      renderPosFilters();
+      renderMarket();
+    }
+
+    function renderTurnHeader() {
+      document.getElementById('t1-count').textContent = state.team1.length;
+      document.getElementById('t2-count').textContent = state.team2.length;
+      document.getElementById('t1-budget').textContent = fmtMoney(state.budget1);
+      document.getElementById('t2-budget').textContent = fmtMoney(state.budget2);
+
+      const c1 = document.getElementById('turn-card-1');
+      const c2 = document.getElementById('turn-card-2');
+      const b1 = document.getElementById('badge-turn-1');
+      const b2 = document.getElementById('badge-turn-2');
+
+      if (state.turn === 1) {
+        c1.classList.remove('opacity-70');
+        c1.classList.add('ring-4', 'ring-oldgold');
+        c2.classList.add('opacity-70');
+        c2.classList.remove('ring-4', 'ring-oldgold');
+        b1.classList.remove('hidden');
+        b2.classList.add('hidden');
+      } else {
+        c2.classList.remove('opacity-70');
+        c2.classList.add('ring-4', 'ring-oldgold');
+        c1.classList.add('opacity-70');
+        c1.classList.remove('ring-4', 'ring-oldgold');
+        b2.classList.remove('hidden');
+        b1.classList.add('hidden');
+      }
+    }
+
+    function renderMarket() {
+      const q = (document.getElementById('player-search').value || '').toLowerCase().trim();
+      const grid = document.getElementById('market-grid');
+      const all = getPlayers();
+
+      if (!all.length) {
+        grid.innerHTML = `<div class="col-span-full text-center p-6 border-2 border-dashed border-ink font-serif text-sm">No se ha encontrado el array global <code>PLAYERS</code>. Asegúrate de tener <code>players.js</code> en la misma carpeta.</div>`;
+        return;
+      }
+
+      const filtered = all
+        .filter(p => state.posFilter === 'ALL' || p.pos === state.posFilter)
+        .filter(p => {
+          if (!q) return true;
+          return (p.name || '').toLowerCase().includes(q) ||
+                 (p.country || '').toLowerCase().includes(q) ||
+                 (p.era || '').toLowerCase().includes(q) ||
+                 (p.pos || '').toLowerCase().includes(q);
+        })
+        .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full text-center p-6 font-serif italic text-ink/70">No hay jugadores con ese filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const taken = isDrafted(p.id);
+        const turnTeam = state.turn === 1 ? state.team1 : state.team2;
+        const turnBudget = state.turn === 1 ? state.budget1 : state.budget2;
+        const canAfford = turnBudget >= (p.price || 0);
+        const full = turnTeam.length >= MAX_SQUAD;
+        const disabled = taken || !canAfford || full;
+        const btnBg = state.turn === 1 ? 'bg-navy text-cream' : 'bg-burgundy text-cream';
+
+        return `
+          <div class="border-2 border-ink bg-white p-2.5 flex flex-col justify-between shadow-[2px_2px_0_#1A1612] ${taken ? 'opacity-50 grayscale' : ''}">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <span class="inline-block bg-ink text-oldgold font-display text-[10px] font-bold px-1.5 py-0.5 uppercase">${p.pos}</span>
+                  <span class="font-display text-[10px] uppercase text-ink/70 ml-1">${p.country || ''} ${p.era ? '· ' + p.era : ''}</span>
+                  <h4 class="font-display font-bold text-lg uppercase leading-tight mt-0.5 text-ink">${p.name}</h4>
+                </div>
+                <div class="bg-cream border-2 border-ink px-2 py-0.5 text-center leading-none">
+                  <div class="text-[9px] font-display uppercase">OVR</div>
+                  <div class="text-poster text-xl text-burgundy">${p.ovr}</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-6 gap-1 text-center font-display text-[10px] mt-2 py-1 border-y border-ink/25 bg-cream/60">
+                <div><span class="block text-ink/60">RIT</span><strong>${p.rit}</strong></div>
+                <div><span class="block text-ink/60">TIR</span><strong>${p.tir}</strong></div>
+                <div><span class="block text-ink/60">PAS</span><strong>${p.pas}</strong></div>
+                <div><span class="block text-ink/60">REG</span><strong>${p.reg}</strong></div>
+                <div><span class="block text-ink/60">DEF</span><strong>${p.def}</strong></div>
+                <div><span class="block text-ink/60">FIS</span><strong>${p.fis}</strong></div>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center mt-2.5">
+              <span class="font-display font-bold text-sm text-ink">${fmtMoney(p.price)} D</span>
+              <button onclick="draftPlayer('${p.id}')" ${disabled ? 'disabled' : ''} class="vintage-btn ${taken ? 'bg-creamDark text-ink' : btnBg} px-3 py-1 text-xs font-bold">
+                ${taken ? 'Fichado' : (full ? 'Completo' : (!canAfford ? 'Sin saldo' : 'Fichar'))}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRosters() {
+      [1, 2].forEach(num => {
+        const team = num === 1 ? state.team1 : state.team2;
+        const container = document.getElementById(`team${num}-roster`);
+        if (!team.length) {
+          container.innerHTML = `<div class="text-center font-serif italic text-xs text-ink/60 py-6">Sin jugadores fichados aún.</div>`;
+          return;
+        }
+        container.innerHTML = team.map((p, idx) => `
+          <div class="flex justify-between items-center bg-white border border-ink px-2 py-1.5 text-xs">
+            <div class="min-w-0">
+              <span class="inline-block font-display font-bold bg-ink text-cream px-1 text-[10px] mr-1">${p.pos}</span>
+              <span class="font-display font-bold uppercase truncate">${p.name}</span>
+              <span class="text-[10px] font-display text-burgundy ml-1">${p.ovr}</span>
+            </div>
+            <button onclick="removePlayer(${num}, '${p.id}')" class="text-burgundy font-bold px-1 hover:bg-burgundy hover:text-cream" title="Descartar">✕</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    function draftPlayer(id) {
+      const p = getPlayers().find(x => String(x.id) === String(id));
+      if (!p) return;
+      if (isDrafted(p.id)) return showToast('Ese jugador ya está fichado.', 'error');
+
+      const team = state.turn === 1 ? state.team1 : state.team2;
+      const budgetKey = state.turn === 1 ? 'budget1' : 'budget2';
+
+      if (team.length >= MAX_SQUAD) return showToast(`El Equipo ${state.turn} ya tiene los 13 jugadores.`, 'error');
+      if (state[budgetKey] < p.price) return showToast('Presupuesto insuficiente para este fichaje.', 'error');
+
+      team.push(p);
+      state[budgetKey] -= p.price;
+      showToast(`Equipo ${state.turn} ficha a ${p.name} (${p.pos})`, 'gold');
+
+      // Alternar turno si el otro equipo tiene hueco
+      const otherTeam = state.turn === 1 ? state.team2 : state.team1;
+      if (otherTeam.length < MAX_SQUAD) {
+        state.turn = state.turn === 1 ? 2 : 1;
+      }
+
+      refreshDraftUI();
+    }
+
+    function removePlayer(teamNum, id) {
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const budgetKey = teamNum === 1 ? 'budget1' : 'budget2';
+      const idx = team.findIndex(p => String(p.id) === String(id));
+      if (idx === -1) return;
+      const [removed] = team.splice(idx, 1);
+      state[budgetKey] += (removed.price || 0);
+      showToast(`${removed.name} devuelto al mercado.`, 'info');
+      refreshDraftUI();
+    }
+
+    function switchTurn() {
+      state.turn = state.turn === 1 ? 2 : 1;
+      renderTurnHeader();
+      renderMarket();
+      showToast(`Turno cambiado al Equipo ${state.turn}.`, 'info');
+    }
+
+    function resetDraft() {
+      state.team1 = [];
+      state.team2 = [];
+      state.budget1 = INITIAL_BUDGET;
+      state.budget2 = INITIAL_BUDGET;
+      state.turn = 1;
+      state.selectedSwap = null;
+      refreshDraftUI();
+      showToast('Draft reiniciado. Presupuesto restaurado.', 'info');
+    }
+
+    function autoCompleteDraft() {
+      const all = getPlayers();
+      if (!all.length) return showToast('No se cargó players.js.', 'error');
+
+      const neededSlots = ['POR', 'DFC', 'DFC', 'LD', 'LI', 'MCD', 'MCO', 'EXT', 'EXT', 'DEL', 'MCO', 'DFC', 'DEL'];
+
+      let loops = 0;
+      while ((state.team1.length < MAX_SQUAD || state.team2.length < MAX_SQUAD) && loops < 200) {
+        loops++;
+        [1, 2].forEach(num => {
+          const team = num === 1 ? state.team1 : state.team2;
+          const budgetKey = num === 1 ? 'budget1' : 'budget2';
+          if (team.length >= MAX_SQUAD) return;
+
+          const remainingSpots = MAX_SQUAD - team.length;
+          const reserveMin = (remainingSpots - 1) * 50000;
+          const maxSpend = Math.max(0, state[budgetKey] - reserveMin);
+
+          // Determinar posición deseada
+          const targetPos = neededSlots[team.length] || 'MCO';
+          let candidates = all.filter(p => !isDrafted(p.id) && p.pos === targetPos && p.price <= maxSpend);
+          if (!candidates.length) {
+            candidates = all.filter(p => !isDrafted(p.id) && p.price <= maxSpend);
+          }
+          if (!candidates.length) {
+            candidates = all.filter(p => !isDrafted(p.id) && p.price <= state[budgetKey]);
+          }
+          if (!candidates.length) return;
+
+          // Mezcla con sesgo hacia OVR alto para que sea competitivo y variado
+          candidates.sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+          const pool = candidates.slice(0, Math.min(5, candidates.length));
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+
+          team.push(pick);
+          state[budgetKey] -= pick.price;
+        });
+      }
+
+      autoPlaceTeam(1, true);
+      autoPlaceTeam(2, true);
+      refreshDraftUI();
+      showToast('¡Plantillas completadas respetando posiciones!', 'success');
+    }
+
+    function refreshDraftUI() {
+      renderTurnHeader();
+      renderRosters();
+      renderMarket();
+    }
+
+    // =========================================================
+    // FASE 2: ALINEACIÓN VISUAL
+    // =========================================================
+    function changeFormation(teamNum, form) {
+      if (teamNum === 1) state.formation1 = form;
+      else state.formation2 = form;
+      renderLineups();
+    }
+
+    function autoPlaceTeam(teamNum, silent = false) {
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const formName = teamNum === 1 ? state.formation1 : state.formation2;
+      const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
+      if (team.length < 11) return;
+
+      const available = [...team];
+      const ordered = [];
+
+      // Elegir mejor encaje posicional para cada slot
+      slots.forEach(slot => {
+        let bestIdx = available.findIndex(p => p.pos === slot.role);
+        if (bestIdx === -1) {
+          // Compatibilidades básicas
+          if (slot.role === 'LD' || slot.role === 'LI') {
+            bestIdx = available.findIndex(p => p.pos === 'LD' || p.pos === 'LI' || p.pos === 'DFC');
+          } else if (slot.role === 'DFC') {
+            bestIdx = available.findIndex(p => p.pos === 'DFC' || p.pos === 'LD' || p.pos === 'LI' || p.pos === 'MCD');
+          } else if (slot.role === 'MCD' || slot.role === 'MCO') {
+            bestIdx = available.findIndex(p => p.pos === 'MCD' || p.pos === 'MCO' || p.pos === 'EXT');
+          } else if (slot.role === 'EXT' || slot.role === 'DEL') {
+            bestIdx = available.findIndex(p => p.pos === 'EXT' || p.pos === 'DEL' || p.pos === 'MCO');
+          }
+        }
+        if (bestIdx === -1) bestIdx = 0;
+        ordered.push(available.splice(bestIdx, 1)[0]);
+      });
+
+      // Añadir suplentes al final
+      available.forEach(p => ordered.push(p));
+
+      if (teamNum === 1) state.team1 = ordered;
+      else state.team2 = ordered;
+
+      state.selectedSwap = null;
+      if (!silent) {
+        renderLineups();
+        showToast(`Equipo ${teamNum} colocado automáticamente en ${formName}.`, 'gold');
+      }
+    }
+
+    function selectForSwap(teamNum, idx) {
+      if (!state.selectedSwap) {
+        state.selectedSwap = { team: teamNum, index: idx };
+        renderLineups();
+        return;
+      }
+
+      if (state.selectedSwap.team !== teamNum) {
+        state.selectedSwap = { team: teamNum, index: idx };
+        renderLineups();
+        return;
+      }
+
+      if (state.selectedSwap.index === idx) {
+        state.selectedSwap = null;
+        renderLineups();
+        return;
+      }
+
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const a = state.selectedSwap.index;
+      const b = idx;
+      [team[a], team[b]] = [team[b], team[a]];
+      state.selectedSwap = null;
+      renderLineups();
+      showToast('Posiciones intercambiadas.', 'info');
+    }
+
+    function renderPitchLines() {
+      return `
+        <div class="absolute inset-3 border-2 border-cream/75 pointer-events-none"></div>
+        <div class="absolute left-3 right-3 top-1/2 border-t-2 border-cream/75 pointer-events-none"></div>
+        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-2 border-cream/75 pointer-events-none"></div>
+        <div class="absolute left-1/2 top-3 -translate-x-1/2 w-40 h-16 border-2 border-t-0 border-cream/75 pointer-events-none"></div>
+        <div class="absolute left-1/2 bottom-3 -translate-x-1/2 w-40 h-16 border-2 border-b-0 border-cream/75 pointer-events-none"></div>
+      `;
+    }
+
+    function renderLineups() {
+      [1, 2].forEach(num => {
+        const team = num === 1 ? state.team1 : state.team2;
+        const formName = num === 1 ? state.formation1 : state.formation2;
+        const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
+        const pitch = document.getElementById(`pitch-${num}`);
+        const bench = document.getElementById(`bench-${num}`);
+        const colorBg = num === 1 ? 'bg-navy' : 'bg-burgundy';
+
+        document.getElementById(`formation-${num}`).value = formName;
+        document.getElementById(`lineup-ovr-${num}`).textContent = calcTeamOvr(team);
+
+        let html = renderPitchLines();
+        slots.forEach((slot, idx) => {
+          const p = team[idx];
+          if (!p) return;
+          const isSelected = state.selectedSwap && state.selectedSwap.team === num && state.selectedSwap.index === idx;
+          html += `
+            <button
+              onclick="selectForSwap(${num}, ${idx})"
+              style="left:${slot.x}%; top:${slot.y}%;"
+              class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer transition-transform hover:scale-105 z-10 ${isSelected ? 'selected-slot' : ''}">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${isSelected ? 'border-oldgold' : 'border-cream'} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612]">
+                <span class="font-display font-bold text-[11px] leading-none">${p.ovr}</span>
+                <span class="font-display text-[9px] text-oldgold leading-none">${slot.role}</span>
+              </div>
+              <div class="mt-0.5 bg-ink/90 text-cream font-display text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+                ${shortName(p.name)}
+              </div>
+            </button>
+          `;
+        });
+        pitch.innerHTML = html;
+
+        // Suplentes
+        const subs = team.slice(11);
+        bench.innerHTML = subs.map((p, sIdx) => {
+          const realIdx = 11 + sIdx;
+          const isSelected = state.selectedSwap && state.selectedSwap.team === num && state.selectedSwap.index === realIdx;
+          return `
+            <button onclick="selectForSwap(${num}, ${realIdx})" class="flex items-center justify-between px-2.5 py-1.5 bg-white border-2 ${isSelected ? 'border-oldgold bg-creamDark' : 'border-ink'} text-left cursor-pointer hover:bg-creamDark">
+              <div class="min-w-0">
+                <span class="inline-block font-display text-[10px] font-bold ${colorBg} text-cream px-1 mr-1">${p.pos}</span>
+                <span class="font-display font-bold text-xs uppercase truncate">${p.name}</span>
+              </div>
+              <span class="font-display font-bold text-xs text-burgundy ml-1">${p.ovr}</span>
+            </button>
+          `;
+        }).join('') || `<div class="col-span-2 text-xs font-serif italic text-ink/60">Sin suplentes</div>`;
+      });
+    }
+
+    // =========================================================
+    // FASE 3: PIZARRA TÁCTICA + API GEMINI OPCIONAL
+    // =========================================================
+    function applyPreset(teamNum, presetName) {
+      const txt = TACTIC_PRESETS[presetName];
+      if (!txt) return;
+      document.getElementById(`tactic-text-${teamNum}`).value = txt;
+      showToast(`Preset «${presetName}» aplicado al Equipo ${teamNum}.`, 'info');
+    }
+
+    function renderTactics() {
+      document.getElementById('tactic-form-1').textContent = `Formación: ${state.formation1}`;
+      document.getElementById('tactic-form-2').textContent = `Formación: ${state.formation2}`;
+      document.getElementById('tactic-ovr-1').textContent = calcTeamOvr(state.team1);
+      document.getElementById('tactic-ovr-2').textContent = calcTeamOvr(state.team2);
+      updateGeminiDot();
+    }
+
+    let _memoryGeminiKey = '';
+    function getStoredGeminiKey() {
+      try {
+        return localStorage.getItem('duels_gemini_api_key') || _memoryGeminiKey || '';
+      } catch (e) {
+        return _memoryGeminiKey || '';
+      }
+    }
+    function setStoredGeminiKey(val) {
+      _memoryGeminiKey = val;
+      try {
+        localStorage.setItem('duels_gemini_api_key', val);
+      } catch (e) {}
+    }
+    function removeStoredGeminiKey() {
+      _memoryGeminiKey = '';
+      try {
+        localStorage.removeItem('duels_gemini_api_key');
+      } catch (e) {}
+    }
+
+    function updateGeminiDot() {
+      const key = getStoredGeminiKey();
+      const dot = document.getElementById('gemini-status-dot');
+      if (dot) {
+        dot.className = key ? 'inline-block w-2 h-2 rounded-full bg-green-600' : 'inline-block w-2 h-2 rounded-full bg-ink/40';
+      }
+    }
+
+    function openApiModal() {
+      document.getElementById('gemini-key-input').value = getStoredGeminiKey() || '';
+      const modal = document.getElementById('api-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApiModal() {
+      const modal = document.getElementById('api-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveGeminiKey() {
+      const val = document.getElementById('gemini-key-input').value.trim();
+      if (!val) return showToast('Introduce una clave válida o pulsa Borrar.', 'error');
+      setStoredGeminiKey(val);
+      updateGeminiDot();
+      closeApiModal();
+      showToast('API Key de Gemini guardada localmente.', 'success');
+    }
+
+    function clearGeminiKey() {
+      removeStoredGeminiKey();
+      document.getElementById('gemini-key-input').value = '';
+      updateGeminiDot();
+      closeApiModal();
+      showToast('API Key eliminada.', 'info');
+    }
+
+    const GEMINI_TACTICS_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-2.5-flash-lite'
+    ];
+
+    async function callGeminiJSON(prompt, apiKey, options = {}) {
+      let lastError = null;
+      const generationConfig = { responseMimeType: 'application/json' };
+      if (typeof options.temperature === 'number') {
+        generationConfig.temperature = options.temperature;
+      }
+      if (typeof options.maxOutputTokens === 'number') {
+        generationConfig.maxOutputTokens = options.maxOutputTokens;
+      }
+
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig
+      };
+      if (options.systemInstruction) {
+        body.systemInstruction = { parts: [{ text: options.systemInstruction }] };
+      }
+
+      for (const model of GEMINI_TACTICS_MODELS) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}')
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+          return { parsed: JSON.parse(raw), model };
+        }
+
+        const errText = await res.text();
+        let errDetail = `Error ${res.status}`;
+        try {
+          const errJson = JSON.parse(errText);
+          if (errJson?.error?.message) errDetail = `${res.status}: ${errJson.error.message}`;
+        } catch (_) {}
+        console.warn(`Gemini (${model}) falló:`, res.status, errText);
+        lastError = new Error(errDetail);
+
+        // Solo probar siguiente modelo en fallos temporales o modelo no disponible
+        if (![404, 429, 500, 503, 504].includes(res.status)) {
+          throw lastError;
+        }
+      }
+      throw lastError || new Error('Sin modelos Gemini disponibles');
+    }
+
+    async function translateTacticsWithGemini(tactic1, tactic2, apiKey) {
+      const prompt = `Convierte estas dos tácticas de fútbol en un objeto JSON estricto con 7 diales numéricos entre 0 y 1 para cada equipo:
+{"team1":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5},"team2":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5}}
+Táctica Equipo 1 (Local): "${tactic1}"
+Táctica Equipo 2 (Visitante): "${tactic2}"
+Responde SOLO con el JSON sin markdown.`;
+
+      const { parsed, model } = await callGeminiJSON(prompt, apiKey);
+      console.info(`Tácticas traducidas con ${model}:`, parsed);
+      return {
+        team1: parsed.team1 || null,
+        team2: parsed.team2 || null,
+        model
+      };
+    }
+
+    function buildNarrationPrompt(matchData) {
+      const script = matchData?.matchScript || [];
+      const playersById = matchData?.playersById || {};
+      const involvedIds = new Set();
+
+      script.forEach(ev => {
+        const ctx = ev.context || {};
+        [ev.actorId, ev.assistId, ev.shooterId, ctx.gkId, ctx.assistId].forEach(id => {
+          if (id !== null && id !== undefined) involvedIds.add(String(id));
+        });
+      });
+
+      const jugadoresImplicados = {};
+      involvedIds.forEach(id => {
+        if (playersById[id]) jugadoresImplicados[id] = playersById[id];
+      });
+
+      const equipos = {
+        team1: {
+          name: matchData?.stats?.team1?.name || 'Local',
+          formation: matchData?.formations?.team1 || state.formation1 || '',
+          tacticText: matchData?.tacticsText?.team1 || document.getElementById('tactic-text-1')?.value?.trim() || '',
+          tactics: matchData?.tacticsApplied?.team1 || {}
+        },
+        team2: {
+          name: matchData?.stats?.team2?.name || 'Visitante',
+          formation: matchData?.formations?.team2 || state.formation2 || '',
+          tacticText: matchData?.tacticsText?.team2 || document.getElementById('tactic-text-2')?.value?.trim() || '',
+          tactics: matchData?.tacticsApplied?.team2 || {}
+        }
+      };
+
+      const jugadas = script.map((ev, index) => {
+        const ctx = ev.context || {};
+        return {
+          index,
+          minute: ev.minute,
+          type: ev.type,
+          playType: ev.playType,
+          team: ev.team,
+          engineText: ev.engineText || ev.text,
+          scoreBefore: `${ctx.scoreBefore1 ?? 0}-${ctx.scoreBefore2 ?? 0}`,
+          scoreAfter: `${ev.score1 ?? 0}-${ev.score2 ?? 0}`,
+          actorId: ev.actorId ?? null,
+          actorName: ev.actorName ?? null,
+          assistId: ev.assistId ?? ctx.assistId ?? null,
+          assistName: ev.assistName ?? ctx.assistName ?? null,
+          shooterId: ev.shooterId ?? null,
+          shooterName: ev.shooterName ?? null,
+          gkId: ctx.gkId ?? null,
+          gkName: ctx.gkName ?? null,
+          strikeDetail: ctx.strikeDetail ?? null,
+          fatiguePct: ctx.fatiguePct ?? null,
+          manDown: ctx.manDown ?? null,
+          ...(typeof ctx.foulerYellowsBefore === 'number' ? { foulerYellowsBefore: ctx.foulerYellowsBefore } : {})
+        };
+      });
+
+      const systemInstruction = `Eres un legendario narrador de fútbol en español (estilo radio clásica apasionada, vibrante, culta y emocionante).
+Vas a recibir los datos de un partido histórico ya simulado: tácticas de ambos entrenadores (texto libre + 7 diales entre 0 y 1), todos los stats y características de los futbolistas implicados, y la lista cronológica de jugadas generadas por el motor.
+
+REGLAS OBLIGATORIAS:
+1. FIDELIDAD TOTAL: Respeta exactamente el resultado de cada jugada ("engineText", "type", "playType", quién marca/asiste/para/recibe tarjeta, "scoreBefore" y "scoreAfter"). Nunca inventes goles extra ni cambies protagonistas.
+2. STATS, PIERNA Y CARACTERÍSTICAS: Analiza los atributos ("rit", "tir", "pas", "reg", "def", "fis", "hea", "sta", "height", "foot", "outOfPosition", "fatiguePct") de los futbolistas implicados en cada jugada.
+   - Si "strikeDetail" indica "bodyPart": "Izquierda" o "Derecha", narra el remate con esa pierna.
+   - Si "strikeDetail.isWeakFoot" es true, ¡destácalo con emoción! (ej.: "¡y con la pierna mala encima!", "¡con la menos hábil!").
+   - Si "strikeDetail.ambidextrous" es true (o "foot" es "Ambas"), puedes elogiar que maneja ambas piernas con total naturalidad.
+   - Si "strikeDetail.bodyPart" es "Cabeza", nárralo como cabezazo y ten en cuenta "height" y "hea" (épico/inesperado si es bajito o poco cabeceador; imponente si es un especialista aéreo).
+   - Si "outOfPosition" es true (especialmente un jugador de campo haciendo de portero), menciónalo.
+   - Si "fatiguePct" es alto (>= 8%), refleja el desgaste físico o la épica del tramo final.
+3. CONOCIMIENTO HISTÓRICO: Usa lo que sabes de la vida real sobre cada futbolista (su estilo icónico, potencia de tiro, regate característico, reflejos, liderazgo, apodos) cuando encaje de forma natural con la jugada y sus stats (ej.: la potencia brutal de la zurda de Roberto Carlos, el recorte de Robben, la elegancia de Zidane, el olfato de Raúl, las paradas milagrosas de Casillas o Yashin).
+4. TÁCTICAS: Conecta las jugadas con el plan de ambos entrenadores ("tacticText" y "tactics": possession, directness, width, crosses, press, defLine, aggression). Ej.: contragolpes matando una línea alta, centros castigando un bloque bajo, desgaste tras una presión feroz, o un autobús que por fin cede.
+5. CONTINUIDAD SIN SPOILERS: Puedes enlazar con lo que ya pasó ANTES en el partido (ej.: segunda amarilla, doblete, respuesta inmediata, revancha tras un paradón previo, empate o remontada según "scoreBefore" -> "scoreAfter"). PROHIBIDO hacer spoilers de jugadas futuras (en el min 15 no sabes cómo acabará el partido).
+6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION y AMARILLA. Evita repetir las mismas muletillas entre jugadas seguidas.
+7. FORMATO JSON ESTRICTO: Responde únicamente con {"narrations":[{"index":0,"text":"..."}]} incluyendo exactamente una entrada por cada jugada y manteniendo el mismo "index".`;
+
+      const prompt = `Redacta la narración emocionante jugada a jugada para este partido:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
+      return { prompt, systemInstruction };
+    }
+
+    async function narrateMatchWithGemini(matchData, apiKey) {
+      const { prompt, systemInstruction } = buildNarrationPrompt(matchData);
+      const { parsed, model } = await callGeminiJSON(prompt, apiKey, {
+        systemInstruction,
+        temperature: 0.85,
+        maxOutputTokens: 8192
+      });
+
+      const list = Array.isArray(parsed?.narrations)
+        ? parsed.narrations
+        : (Array.isArray(parsed) ? parsed : []);
+
+      const byIndex = new Map();
+      list.forEach((item, fallbackIdx) => {
+        if (typeof item === 'string' && item.trim()) {
+          byIndex.set(fallbackIdx, item.trim());
+        } else if (item && typeof item.text === 'string' && item.text.trim()) {
+          const idx = Number.isInteger(item.index) ? item.index : fallbackIdx;
+          byIndex.set(idx, item.text.trim());
+        }
+      });
+
+      let appliedCount = 0;
+      (matchData.matchScript || []).forEach((ev, idx) => {
+        if (!ev.engineText) ev.engineText = ev.text || '';
+        const aiText = byIndex.get(idx);
+        if (aiText) {
+          ev.aiText = aiText;
+          ev.text = aiText;
+          ev.aiNarrated = true;
+          appliedCount++;
+        }
+      });
+
+      console.info(`Crónica narrada con ${model}: ${appliedCount}/${(matchData.matchScript || []).length} jugadas.`);
+      return { appliedCount, total: (matchData.matchScript || []).length, model };
+    }
+
+    function hasAnyAiNarration() {
+      const script = state.matchData?.matchScript || [];
+      return script.some(ev => Boolean(ev.aiText));
+    }
+
+    function toggleNarrationSource() {
+      if (!hasAnyAiNarration()) return;
+      state.narrationMode = state.narrationMode === 'ai' ? 'base' : 'ai';
+      renderMatchFeed();
+    }
+
+    async function narrateCurrentMatch() {
+      if (!state.matchData) return;
+      const apiKey = getStoredGeminiKey();
+      if (!apiKey) {
+        openApiModal();
+        showToast('Añade tu API Key de Gemini para narrar el partido con IA.', 'info');
+        return;
+      }
+
+      const btn = document.getElementById('btn-narrate-ai');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Narrando...';
+      }
+
+      try {
+        showToast('Redactando narración emocionante con Gemini IA...', 'info');
+        const res = await narrateMatchWithGemini(state.matchData, apiKey);
+        if (res.appliedCount > 0) {
+          state.narrationMode = 'ai';
+          state.narrationModel = res.model;
+          showToast(`¡Crónica narrada por Gemini (${res.appliedCount}/${res.total} jugadas)!`, 'gold');
+        } else {
+          showToast('Gemini no devolvió narraciones válidas; se mantiene el relato base.', 'error');
+        }
+      } catch (e) {
+        console.error('Fallo al narrar con Gemini:', e);
+        const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+        showToast(`No se pudo generar la narración IA${reason}.`, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🎙️ Narrar con IA';
+        }
+        renderMatchFeed();
+      }
+    }
+
+    async function startSimulation() {
+      const btn = document.getElementById('simulate-btn');
+      const tactic1 = document.getElementById('tactic-text-1').value.trim() || 'Equilibrado';
+      const tactic2 = document.getElementById('tactic-text-2').value.trim() || 'Equilibrado';
+      const apiKey = getStoredGeminiKey();
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> SIMULANDO PARTIDO...';
+
+      try {
+        let tacticsObj1 = null;
+        let tacticsObj2 = null;
+
+        if (apiKey) {
+          try {
+            showToast('Traduciendo tácticas con Gemini IA...', 'info');
+            const translated = await translateTacticsWithGemini(tactic1, tactic2, apiKey);
+            tacticsObj1 = translated.team1;
+            tacticsObj2 = translated.team2;
+          } catch (e) {
+            console.error('Fallo al traducir tácticas con Gemini:', e);
+            const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+            showToast(`No se pudo usar Gemini${reason}; usando respaldo táctico local.`, 'info');
+          }
+        }
+
+       const formatLineup = (team, formName) => {
+          const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
+          return team.slice(0, 11).map((p, idx) => ({
+            ...p,
+            assignedPos: slots[idx]?.role || p.pos,
+            slotIndex: idx
+          }));
+        };
+
+        const payload = {
+          team1: {
+            players: formatLineup(state.team1, state.formation1),
+            formation: state.formation1,
+            tactic: tactic1,
+            ...(tacticsObj1 ? { tactics: tacticsObj1 } : {})
+          },
+          team2: {
+            players: formatLineup(state.team2, state.formation2),
+            formation: state.formation2,
+            tactic: tactic2,
+            ...(tacticsObj2 ? { tactics: tacticsObj2 } : {})
+          }
+        };
+
+        const data = window.simulateDuelsMatch(payload);
+        (data.matchScript || []).forEach(ev => {
+          ev.engineText = ev.text || '';
+        });
+
+        state.narrationMode = 'ai';
+        state.narrationModel = null;
+
+        if (apiKey) {
+          btn.innerHTML = '<span>🎙️</span> REDACTANDO CRÓNICA CON IA...';
+          try {
+            showToast('Redactando narración emocionante con Gemini IA...', 'info');
+            const narrRes = await narrateMatchWithGemini(data, apiKey);
+            if (narrRes.appliedCount > 0) {
+              state.narrationModel = narrRes.model;
+            } else {
+              state.narrationMode = 'base';
+            }
+          } catch (e) {
+            console.error('Fallo al narrar partido con Gemini:', e);
+            state.narrationMode = 'base';
+            const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+            showToast(`No se pudo narrar con Gemini${reason}; mostrando relato base del motor.`, 'info');
+          }
+        } else {
+          state.narrationMode = 'base';
+        }
+
+        state.matchData = data;
+        state.eventIndex = -1;
+        goToPhase(4);
+        showToast('¡El árbitro da inicio al encuentro!', 'gold');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al simular el partido: ' + (err && err.message ? err.message : 'desconocido'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>';
+      }
+    }
+
+    // =========================================================
+    // FASE 4: PARTIDO (CANVAS 2D + CRÓNICA + ESTADÍSTICAS)
+    // =========================================================
+    function getPitchCoordsHorizontal(teamNum, formName) {
+      const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
+      return slots.map(s => {
+        if (teamNum === 1) {
+          // Local defiende a la izquierda (x: 5%..46%)
+          return {
+            role: s.role,
+            x: 6 + ((100 - s.y) / 90) * 42,
+            y: 10 + (s.x / 100) * 80
+          };
+        } else {
+          // Visitante defiende a la derecha (x: 52%..94%)
+          return {
+            role: s.role,
+            x: 94 - ((100 - s.y) / 90) * 42,
+            y: 10 + ((100 - s.x) / 100) * 80
+          };
+        }
+      });
+    }
+
+    function renderMatchCanvas() {
+      const canvas = document.getElementById('match-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Césped verde oliva vintage con franjas
+      const stripeCount = 12;
+      const sw = W / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#4B5E3C' : '#435535';
+        ctx.fillRect(i * sw, 0, sw, H);
+      }
+
+      // Viñeteado suave
+      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.65);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(26,22,18,0.38)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Líneas crema de época
+      ctx.strokeStyle = 'rgba(239, 229, 198, 0.85)';
+      ctx.lineWidth = 3;
+      const pad = 28;
+      ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+
+      // Línea central
+      ctx.beginPath();
+      ctx.moveTo(W / 2, pad);
+      ctx.lineTo(W / 2, H - pad);
+      ctx.stroke();
+
+      // Círculo central
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239,229,198,0.9)';
+      ctx.fill();
+
+      // Áreas
+      ctx.strokeRect(pad, H / 2 - 120, 128, 240);
+      ctx.strokeRect(pad, H / 2 - 58, 48, 116);
+      ctx.strokeRect(W - pad - 128, H / 2 - 120, 128, 240);
+      ctx.strokeRect(W - pad - 48, H / 2 - 58, 48, 116);
+
+      // Evento actual
+      const script = state.matchData?.matchScript || [];
+      const ev = state.eventIndex >= 0 ? script[state.eventIndex] : null;
+      const actorId = ev ? String(ev.actorId) : null;
+
+      // Actualizar marcador superior
+      document.getElementById('score-1').textContent = ev ? (ev.score1 ?? 0) : 0;
+      document.getElementById('score-2').textContent = ev ? (ev.score2 ?? 0) : 0;
+      document.getElementById('match-minute').textContent = ev ? (ev.minute ?? 0) : 0;
+
+      // Dibujar los 11 de cada equipo
+      let ballPos = { x: W / 2, y: H / 2 };
+
+      [1, 2].forEach(num => {
+        const team = (num === 1 ? state.team1 : state.team2).slice(0, 11);
+        const form = num === 1 ? state.formation1 : state.formation2;
+        const coords = getPitchCoordsHorizontal(num, form);
+        const fill = num === 1 ? '#1F3A52' : '#6E1F18';
+
+        team.forEach((p, idx) => {
+          const c = coords[idx];
+          const px = (c.x / 100) * W;
+          const py = (c.y / 100) * H;
+          const isActor = actorId && String(p.id) === actorId;
+
+          if (isActor) {
+            ballPos = { x: px + (num === 1 ? 22 : -22), y: py + 12 };
+            // Anillo dorado del protagonista
+            ctx.beginPath();
+            ctx.arc(px, py, 27, 0, Math.PI * 2);
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.28)';
+            ctx.fill();
+          }
+
+          // Ficha del jugador
+          ctx.beginPath();
+          ctx.arc(px, py, 19, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = isActor ? 3 : 2;
+          ctx.strokeStyle = isActor ? '#D4AF37' : '#EFE5C6';
+          ctx.stroke();
+
+          // Posición dentro de la ficha
+          ctx.fillStyle = '#EFE5C6';
+          ctx.font = 'bold 11px Oswald, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.role, px, py);
+
+          // Etiqueta con apellido debajo
+          const label = shortName(p.name).toUpperCase();
+          ctx.font = 'bold 11px Oswald, sans-serif';
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = 'rgba(26, 22, 18, 0.88)';
+          ctx.fillRect(px - tw / 2 - 5, py + 22, tw + 10, 16);
+          ctx.fillStyle = isActor ? '#D4AF37' : '#EFE5C6';
+          ctx.fillText(label, px, py + 30);
+        });
+      });
+
+      // Dibujar balón clásico
+      ctx.beginPath();
+      ctx.arc(ballPos.x, ballPos.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#EFE5C6';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#1A1612';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ballPos.x - 2, ballPos.y - 2, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#1A1612';
+      ctx.fill();
+    }
+
+    function eventBadge(type) {
+      switch (type) {
+        case 'GOL': return { cls: 'bg-burgundy text-cream border-oldgold', icon: '⚽', label: '¡GOL!' };
+        case 'PARADON': return { cls: 'bg-navy text-cream border-ink', icon: '🧤', label: 'PARADÓN' };
+        case 'OCASION': return { cls: 'bg-creamDark text-ink border-ink', icon: '⚡', label: 'OCASIÓN' };
+        case 'AMARILLA': return { cls: 'bg-oldgold text-ink border-ink', icon: '🟨', label: 'AMARILLA' };
+        case 'ROJA': return { cls: 'bg-burgundy text-cream border-ink', icon: '🟥', label: 'ROJA' };
+        default: return { cls: 'bg-ink text-cream border-ink', icon: '•', label: type || 'LANCE' };
+      }
+    }
+
+    function updateNarrationHeader() {
+      const badge = document.getElementById('narration-badge');
+      const toggleBtn = document.getElementById('btn-toggle-narration');
+      const aiBtn = document.getElementById('btn-narrate-ai');
+      const hasAi = hasAnyAiNarration();
+
+      if (badge) {
+        if (hasAi && state.narrationMode === 'ai') {
+          badge.textContent = '★ Narración Gemini IA ★';
+        } else {
+          badge.textContent = '★ Relato del Motor ★';
+        }
+      }
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', !hasAi);
+        toggleBtn.textContent = state.narrationMode === 'ai' ? 'Ver base' : 'Ver IA';
+      }
+      if (aiBtn) {
+        aiBtn.classList.toggle('hidden', hasAi || !state.matchData);
+      }
+    }
+
+    function renderMatchFeed() {
+      updateNarrationHeader();
+      const feed = document.getElementById('match-feed');
+      const script = state.matchData?.matchScript || [];
+
+      if (state.eventIndex < 0) {
+        feed.innerHTML = `<div class="text-center font-serif italic text-ink/70 py-8">Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.</div>`;
+        return;
+      }
+
+      const visible = script.slice(0, state.eventIndex + 1).reverse();
+      feed.innerHTML = visible.map((ev, i) => {
+        const b = eventBadge(ev.type);
+        const isLatest = i === 0;
+        const textToShow = (state.narrationMode === 'ai' && ev.aiText)
+          ? ev.aiText
+          : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
+        return `
+          <div class="border-2 ${isLatest ? 'border-burgundy bg-white shadow-[3px_3px_0_#1A1612]' : 'border-ink/40 bg-cream/70'} p-3">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-sm text-burgundy">${ev.minute}'</span>
+                <span class="inline-flex items-center gap-1 border px-2 py-0.5 font-display text-[11px] font-bold uppercase ${b.cls}">
+                  ${b.icon} ${b.label}
+                </span>
+              </div>
+              <span class="font-display text-xs font-bold uppercase text-ink/70">
+                ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
+              </span>
+            </div>
+            <p class="font-serif text-sm text-ink leading-snug">
+              ${escapeHtml(textToShow)}
+            </p>
+            ${ev.assistName ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Asistencia: ${escapeHtml(ev.assistName)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMatchStats() {
+      const panel = document.getElementById('match-stats-panel');
+      const badge = document.getElementById('stats-badge');
+      const script = state.matchData?.matchScript || [];
+      const finished = state.eventIndex >= script.length - 1 && script.length > 0;
+
+      if (!finished) {
+        badge.textContent = 'En juego';
+        panel.innerHTML = `<div class="text-center font-serif italic text-ink/70 py-8 text-sm">Las estadísticas oficiales se publicarán al sonar el pitido final (${state.eventIndex + 1}/${script.length}).</div>`;
+        return;
+      }
+
+      badge.textContent = 'FINAL';
+      const st = state.matchData?.stats;
+      if (!st || !st.team1 || !st.team2) {
+        panel.innerHTML = `<div class="text-center font-serif italic text-ink/70 py-6 text-sm">Partido finalizado. No se recibieron estadísticas detalladas.</div>`;
+        return;
+      }
+
+      const rows = [
+        { label: 'Goles', v1: st.team1.goals ?? state.matchData.score1 ?? 0, v2: st.team2.goals ?? state.matchData.score2 ?? 0 },
+        { label: 'Posesión', v1: `${st.team1.possession ?? 50}%`, v2: `${st.team2.possession ?? 50}%` },
+        { label: 'Tiros totales', v1: st.team1.shots?.total ?? 0, v2: st.team2.shots?.total ?? 0 },
+        { label: 'Tiros a puerta', v1: st.team1.shots?.on ?? 0, v2: st.team2.shots?.on ?? 0 },
+        { label: 'Tiros fuera', v1: st.team1.shots?.off ?? 0, v2: st.team2.shots?.off ?? 0 },
+        { label: 'Paradas', v1: st.team1.saves ?? 0, v2: st.team2.saves ?? 0 },
+        { label: 'Córners', v1: st.team1.corners ?? 0, v2: st.team2.corners ?? 0 },
+        { label: 'Faltas', v1: st.team1.fouls ?? 0, v2: st.team2.fouls ?? 0 },
+        { label: 'Amarillas', v1: st.team1.yellowCards ?? 0, v2: st.team2.yellowCards ?? 0 },
+        { label: 'Rojas', v1: st.team1.redCards ?? 0, v2: st.team2.redCards ?? 0 }
+      ];
+
+      panel.innerHTML = `
+        <div class="grid grid-cols-3 text-center font-display text-xs uppercase font-bold border-b-2 border-ink pb-1.5 mb-2">
+          <span class="text-navy">Local</span>
+          <span>Estadística</span>
+          <span class="text-burgundy">Visitante</span>
+        </div>
+        <div class="space-y-1.5">
+          ${rows.map(r => `
+            <div class="grid grid-cols-3 text-center items-center py-1 border-b border-ink/20 font-display text-sm">
+              <strong class="text-navy">${r.v1}</strong>
+              <span class="text-xs uppercase text-ink/80">${r.label}</span>
+              <strong class="text-burgundy">${r.v2}</strong>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function nextEvent() {
+      const script = state.matchData?.matchScript || [];
+      if (state.eventIndex < script.length - 1) {
+        state.eventIndex++;
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+      } else {
+        stopAutoPlay();
+        showToast('¡Pitido final del encuentro!', 'gold');
+      }
+    }
+
+    function prevEvent() {
+      if (state.eventIndex >= 0) {
+        state.eventIndex--;
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+      }
+    }
+
+    function toggleAutoPlay() {
+      if (state.autoPlayTimer) {
+        stopAutoPlay();
+      } else {
+        const script = state.matchData?.matchScript || [];
+        if (state.eventIndex >= script.length - 1) {
+          state.eventIndex = -1;
+        }
+        document.getElementById('btn-play').textContent = '⏸ Pausar';
+        state.autoPlayTimer = setInterval(() => {
+          const s = state.matchData?.matchScript || [];
+          if (state.eventIndex < s.length - 1) {
+            nextEvent();
+          } else {
+            stopAutoPlay();
+            showToast('¡Pitido final del encuentro!', 'gold');
+          }
+        }, 1600);
+      }
+    }
+
+    function stopAutoPlay() {
+      if (state.autoPlayTimer) {
+        clearInterval(state.autoPlayTimer);
+        state.autoPlayTimer = null;
+      }
+      const btn = document.getElementById('btn-play');
+      if (btn) btn.textContent = '▶ Auto-play';
+    }
+
+    function resetForNewMatch() {
+      stopAutoPlay();
+      state.matchData = null;
+      state.eventIndex = -1;
+      state.narrationMode = 'ai';
+      state.narrationModel = null;
+      goToPhase(1);
+    }
+
+    // =========================================================
+    // INICIALIZACIÓN
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPosFilters();
+      refreshDraftUI();
+      updateGeminiDot();
+    });
+  </script>
+</body>
+</html>
