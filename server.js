@@ -1,0 +1,903 @@
+const express = require('express');
+const cors = require('cors');
+
+const app = express();
+const PORT = 3000;
+
+app.use(cors());
+app.use(express.json({ limit: '5mb' }));
+
+// =========================================================
+// PARÁMETROS DE CALIBRACIÓN DEL MOTOR DUELS
+// Ajusta estos valores para afinar el equilibrio en tus pruebas.
+// =========================================================
+const CONFIG = {
+  // Ritmo y número de jugadas de ataque por partido (separado de tarjetas)
+  minPlays: 13,
+  maxPlays: 17, // exclusivo -> 13..16 jugadas de ataque
+  tempoPressWeight: 1.4, // +jugadas si ambos presionan mucho
+  tempoDirectWeight: 1.0, // +jugadas si ambos juegan muy directo
+  tempoLowBlockPenalty: 1.5, // -jugadas si ambos se encierran en bloque bajo
+
+  // Sensibilidad a la diferencia de nivel/stats (menor = más igualdad en diferencias pequeñas)
+  attackShareDivisor: 52, // divisor en probTeam1 = 0.5 + (atkScore1 - atkScore2) / divisor
+  attackShareMin: 0.24,
+  attackShareMax: 0.76,
+  goalDiffSlope: 0.010, // cuánto sube goalProb por cada +1 punto de attackPower - defendPower
+
+  // Probabilidades base de gol y parada según tipo de jugada
+  baseGoalProb: {
+    CENTRO: 0.21,
+    BANDA: 0.21,
+    CONTRA: 0.23,
+    CENTRO_ALTO: 0.22,
+    CORNER: 0.16,
+    PENALTI: 0.76
+  },
+  baseSaveProb: {
+    CENTRO: 0.36,
+    BANDA: 0.35,
+    CONTRA: 0.35,
+    CENTRO_ALTO: 0.33,
+    CORNER: 0.32,
+    PENALTI: 0.16
+  },
+  goalProbMin: 0.06,
+  goalProbMax: 0.68,
+  saveProbMin: 0.14,
+  saveProbMax: 0.52,
+
+  // Disciplina (tarjetas evaluadas aparte para no quitar jugadas de gol)
+  cardCheckMin: 0.04,
+  cardCheckBase: 0.065,
+  cardCheckAggWeight: 0.175,
+  cardCheckMax: 0.28,
+  directRedBase: 0.012,
+  directRedAggWeight: 0.045,
+  maxRedCardsPerTeam: 2,
+  manDownPenaltyPerPlayer: 0.10, // -10% de fuerza por cada expulsado
+
+  // Penaltis (dependen de la agresividad defensiva rival)
+  penaltyBase: 0.016,
+  penaltyAggWeight: 0.024, // 0.016 limpio, 0.028 neutro (~0.40/partido), 0.040 agresivo
+
+  // Córners
+  cornerBase: 0.12,
+  cornerCrossWeight: 0.09,
+  cornerLowBlockBonus: 0.05, // encerrarse atrás concede más córners
+
+  // Cansancio desde el minuto 60
+  fatigueStartMin: 60,
+  fatigueBaseDrop: 0.035,
+  fatiguePressDrop: 0.135,
+  fatigueFloor: 0.72,
+
+  // Impacto táctico y piedra-papel-tijera
+  pressEarlyMaxBonus: 4.0, // ventaja máxima antes del min 60 (escala con stamina y ritmo)
+  pressLateMaxPenalty: 4.5, // desgaste/huecos desde el min 60 (más duro si baja STA)
+  pressVsPossessionBonus: 2.8, // presionar alto incomoda la salida en corto
+  highLineControlBonus: 2.0, // adelantar línea ayuda a recuperar/presionar
+  highLineContraSpace: 23.0, // línea alta regala metros a la espalda en contras
+  lowBlockCentralDefBonus: 5.5, // bloque bajo cierra muy bien por dentro (CENTRO)
+  lowBlockBandDefBonus: 2.0, // cierra algo por banda rasa
+  lowBlockAerialExposure: 2.8, // concede algo más de peligro en centros laterales
+  lowBlockTerritoryPenalty: 2.0, // cede iniciativa territorial al rival
+  aggressionDefBonus: 7.0, // (agg - 0.5) * 7 => ±3.5 puntos en defensa
+
+  // Juego aéreo (altura + cabeceo)
+  aerialHeightPivot: 170,
+  aerialHeightScale: 0.90,
+  aerialHeightMaxBonus: 25
+};
+
+// Lee sub-atributos (por si en el futuro añades "substats" de FUTBIN) o usa el stat base
+function getStat(player, subKey, fallbackKey, defaultVal = 72) {
+  if (player && player.substats && typeof player.substats[subKey] === 'number') {
+    return player.substats[subKey];
+  }
+  if (player && typeof player[fallbackKey] === 'number') {
+    return player[fallbackKey];
+  }
+  if (player && typeof player.ovr === 'number') {
+    return player.ovr;
+  }
+  return defaultVal;
+}
+
+function rand(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function avg(arr) {
+  if (!arr.length) return 70;
+  return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+
+// Posición asignada en la pizarra (si no llega, usa su posición natural)
+function getAssignedPos(player) {
+  return (player?.assignedPos || player?.pos || 'MC').toUpperCase();
+}
+
+// Posición natural del jugador
+function getNaturalPos(player) {
+  return (player?.pos || 'MC').toUpperCase();
+}
+
+// Multiplicador de rendimiento según si el jugador está en su sitio o fuera de posición
+function getPositionMultiplier(player) {
+  const nat = getNaturalPos(player);
+  const asg = getAssignedPos(player);
+
+  if (nat === asg) return 1.0;
+
+  // Caso extremo: portero de campo o jugador de campo de portero
+  if (nat === 'POR' || asg === 'POR') return 0.35;
+
+  const isDefense = (p) => ['DFC', 'LD', 'LI'].includes(p);
+  const isMid = (p) => ['MCD', 'MC', 'MCO'].includes(p);
+  const isAttack = (p) => ['EXT', 'DEL'].includes(p);
+
+  // Posiciones afines (penalización mínima)
+  const affinePairs = [
+    ['LD', 'LI'],
+    ['MCD', 'MC'],
+    ['MC', 'MCO'],
+    ['EXT', 'DEL'],
+    ['MCO', 'EXT'],
+    ['MCD', 'DFC']
+  ];
+  if (affinePairs.some(([a, b]) => (nat === a && asg === b) || (nat === b && asg === a))) {
+    return 0.95;
+  }
+
+  // Misma línea pero distinto rol (ej. MCO de MCD o DFC de LD)
+  if ((isDefense(nat) && isDefense(asg)) || (isMid(nat) && isMid(asg)) || (isAttack(nat) && isAttack(asg))) {
+    return 0.90;
+  }
+
+  // Líneas opuestas: defensa de delantero o delantero de defensa
+  if ((isDefense(nat) && isAttack(asg)) || (isAttack(nat) && isDefense(asg))) {
+    return 0.70;
+  }
+
+  // Resto de cambios entre líneas contiguas (defensa ↔ medio o medio ↔ ataque)
+  return 0.85;
+}
+
+// Normaliza el objeto tactics (cualquier dial que falte o venga fuera de rango se ajusta a 0..1 con default 0.5)
+function normalizeTactics(raw = {}) {
+  const toDial = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? clamp(n, 0, 1) : 0.5;
+  };
+  return {
+    possession: toDial(raw.possession),
+    directness: toDial(raw.directness),
+    width: toDial(raw.width),
+    crosses: toDial(raw.crosses),
+    press: toDial(raw.press),
+    defLine: toDial(raw.defLine),
+    aggression: toDial(raw.aggression)
+  };
+}
+
+function pickWeighted(items) {
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  if (total <= 0) return items[0].player;
+  let r = Math.random() * total;
+  for (const item of items) {
+    r -= item.weight;
+    if (r <= 0) return item.player;
+  }
+  return items[items.length - 1].player;
+}
+
+function getActivePlayers(players, sentOffIds) {
+  return players.filter((p) => !sentOffIds.has(p.id));
+}
+
+// Elige al portero según la posición ASIGNADA en la pizarra (assignedPos === 'POR')
+function getGK(players, sentOffIds) {
+  const active = getActivePlayers(players, sentOffIds);
+  return active.find((p) => getAssignedPos(p) === 'POR') || active[0] || players[0];
+}
+
+// Jugadores de campo según la posición ASIGNADA en la pizarra
+function getOutfield(players, sentOffIds) {
+  return getActivePlayers(players, sentOffIds).filter((p) => getAssignedPos(p) !== 'POR');
+}
+
+function getAerialRating(player) {
+  const h = player.height || 180;
+  const heightBonus = clamp(
+    (h - CONFIG.aerialHeightPivot) * CONFIG.aerialHeightScale,
+    0,
+    CONFIG.aerialHeightMaxBonus
+  );
+  const hea = getStat(player, 'headingAccuracy', 'hea', getStat(player, 'jumping', 'fis', 75));
+  return hea * 0.80 + heightBonus;
+}
+
+// Penalización por cansancio a partir del minuto 60 según resistencia (sta) y el dial "press"
+function getFatigueMultiplier(player, minute, pressDial) {
+  if (minute <= CONFIG.fatigueStartMin) return 1;
+  const sta = getStat(player, 'stamina', 'sta', getStat(player, 'stamina', 'fis', 75));
+  const progress = (minute - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
+  const baseDrop = CONFIG.fatigueBaseDrop + pressDial * CONFIG.fatiguePressDrop;
+  const staminaFactor = clamp((100 - sta) / 42, 0.22, 1.45);
+  return clamp(1 - progress * baseDrop * staminaFactor, CONFIG.fatigueFloor, 1);
+}
+
+// Evalúa la fuerza actual de un equipo aplicando sus 7 diales, expulsados y penalización por posición
+function evaluateTeam(teamData, minute, sentOffIds, tactics) {
+  const allPlayers = teamData.players || [];
+  const active = getActivePlayers(allPlayers, sentOffIds);
+  const outfield = getOutfield(allPlayers, sentOffIds);
+  const gk = getGK(allPlayers, sentOffIds);
+
+  const missingCount = Math.max(0, allPlayers.length - active.length);
+  const manDownPenalty = clamp(1 - missingCount * CONFIG.manDownPenaltyPerPlayer, 0.55, 1);
+
+  const midPlayers = outfield.filter((p) => ['MCD', 'MC', 'MCO'].includes(getAssignedPos(p)));
+  const wingPlayers = outfield.filter((p) => ['EXT', 'LD', 'LI'].includes(getAssignedPos(p)));
+  const defPlayers = outfield.filter((p) => ['DFC', 'LD', 'LI'].includes(getAssignedPos(p)));
+  const cbPlayers = outfield.filter((p) => getAssignedPos(p) === 'DFC');
+  const fwdPlayers = outfield.filter((p) => ['DEL', 'EXT'].includes(getAssignedPos(p)));
+  const pressGroup = outfield.filter((p) => ['DEL', 'EXT', 'MCO', 'MC', 'MCD'].includes(getAssignedPos(p)));
+
+  const control =
+    avg(
+      (midPlayers.length ? midPlayers : outfield).map(
+        (p) =>
+          (getStat(p, 'shortPassing', 'pas', 75) * 0.58 + getStat(p, 'dribbling', 'reg', 75) * 0.42) *
+          getFatigueMultiplier(p, minute, tactics.press) *
+          getPositionMultiplier(p)
+      )
+    ) * manDownPenalty;
+
+  const wingThreat =
+    avg(
+      (wingPlayers.length ? wingPlayers : outfield).map(
+        (p) =>
+          (getStat(p, 'sprintSpeed', 'rit', 75) * 0.52 +
+            getStat(p, 'crossing', 'pas', 75) * 0.33 +
+            getStat(p, 'dribbling', 'reg', 75) * 0.15) *
+          getFatigueMultiplier(p, minute, tactics.press) *
+          getPositionMultiplier(p)
+      )
+    ) * manDownPenalty;
+
+  const crosserQuality = avg(
+    (wingPlayers.length ? wingPlayers : outfield).map(
+      (p) => getStat(p, 'crossing', 'pas', 75) * getPositionMultiplier(p)
+    )
+  );
+
+  // Calidad física/aérea de los rematadores para valorar si conviene centrar
+  const targetManAerial = Math.max(
+    ...(fwdPlayers.length ? fwdPlayers : outfield).map((p) => getAerialRating(p) * getPositionMultiplier(p))
+  );
+
+  // Velocidad defensiva (útil para cubrir la espalda con línea alta)
+  const defPace = avg(
+    (cbPlayers.length ? cbPlayers : defPlayers.length ? defPlayers : outfield).map(
+      (p) =>
+        getStat(p, 'sprintSpeed', 'rit', 75) *
+        getFatigueMultiplier(p, minute, tactics.press) *
+        getPositionMultiplier(p)
+    )
+  );
+
+  // Capacidad física de presión (stamina + ritmo + defensa de medio/ataque)
+  const pressQuality = avg(
+    (pressGroup.length ? pressGroup : outfield).map((p) => {
+      const sta = getStat(p, 'stamina', 'sta', getStat(p, 'stamina', 'fis', 75));
+      const rit = getStat(p, 'sprintSpeed', 'rit', 75);
+      const def = getStat(p, 'standingTackle', 'def', 70);
+      return (sta * 0.45 + rit * 0.35 + def * 0.20) * getPositionMultiplier(p);
+    })
+  );
+
+  // Calidad de salida de balón atrás (defensa + medios) para resistir presión rival
+  const buildUpQuality = avg(
+    ([...defPlayers, ...midPlayers].length ? [...defPlayers, ...midPlayers] : outfield).map(
+      (p) =>
+        (getStat(p, 'shortPassing', 'pas', 75) * 0.65 + getStat(p, 'dribbling', 'reg', 75) * 0.35) *
+        getPositionMultiplier(p)
+    )
+  );
+
+  // Media de resistencia del grupo titular de campo (afecta al desgaste de presionar alto)
+  const teamStamina = avg(
+    outfield.map((p) => getStat(p, 'stamina', 'sta', getStat(p, 'stamina', 'fis', 75)))
+  );
+
+  const aggressionDefBonus = (tactics.aggression - 0.5) * CONFIG.aggressionDefBonus;
+  const defense =
+    (avg(
+      (defPlayers.length ? defPlayers : outfield).map(
+        (p) =>
+          (getStat(p, 'standingTackle', 'def', 75) * 0.65 + getStat(p, 'strength', 'fis', 75) * 0.35) *
+          getFatigueMultiplier(p, minute, tactics.press) *
+          getPositionMultiplier(p)
+      )
+    ) +
+      aggressionDefBonus) *
+    manDownPenalty;
+
+  const aerialDef =
+    avg(
+      (cbPlayers.length ? cbPlayers : defPlayers.length ? defPlayers : outfield).map(
+        (p) => getAerialRating(p) * getPositionMultiplier(p)
+      )
+    ) * manDownPenalty;
+
+  // Si en la portería hay un jugador de campo, su nivel de portero cae en picado (0.35)
+  const gkPosMult = getNaturalPos(gk) === 'POR' ? 1.0 : 0.35;
+  const gkSave =
+    (getStat(gk, 'gkReflexes', 'ovr', 80) * 0.5 + getStat(gk, 'gkDiving', 'ovr', 80) * 0.5) * gkPosMult;
+
+  return {
+    allPlayers,
+    outfield,
+    gk,
+    tactics,
+    missingCount,
+    control,
+    wingThreat,
+    crosserQuality,
+    targetManAerial,
+    defPace,
+    pressQuality,
+    buildUpQuality,
+    teamStamina,
+    defense,
+    aerialDef,
+    gkSave
+  };
+}
+
+function pickPlayType(attTac, defTac) {
+  const r = Math.random();
+
+  // Los penaltis dependen de la agresividad defensiva del rival
+  const penChance = CONFIG.penaltyBase + defTac.aggression * CONFIG.penaltyAggWeight;
+  if (r < penChance) return 'PENALTI';
+
+  // Los córners aumentan si atacas por banda/centros o si el rival se encierra atrás
+  const lowBlockFactor = clamp(0.5 - defTac.defLine, 0, 0.5) * 2;
+  const cornerChance =
+    CONFIG.cornerBase + attTac.crosses * CONFIG.cornerCrossWeight + lowBlockFactor * CONFIG.cornerLowBlockBonus;
+  if (r < penChance + cornerChance) return 'CORNER';
+
+  const wDirect = 0.22 + attTac.directness * 1.15;
+  const wWidth = 0.24 + attTac.width * 1.25;
+  const wCenter = 0.44 + attTac.possession * 0.90;
+  const total = wDirect + wWidth + wCenter;
+  const pick = Math.random() * total;
+
+  if (pick < wDirect) return 'CONTRA';
+  if (pick < wDirect + wWidth) {
+    return Math.random() < attTac.crosses ? 'CENTRO_ALTO' : 'BANDA';
+  }
+  return 'CENTRO';
+}
+
+function pickShooter(players, playType, recentActors, sentOffIds) {
+  const candidates = getOutfield(players, sentOffIds);
+  if (playType === 'PENALTI') {
+    const weighted = candidates.map((p) => {
+      const pos = getAssignedPos(p);
+      const base = pos === 'DEL' ? 6 : pos === 'MCO' ? 4 : pos === 'EXT' ? 3 : 1;
+      const penStat = getStat(p, 'penalties', 'tir', 75);
+      return { player: p, weight: Math.max(0.5, base + (penStat - 70) / 10) };
+    });
+    return pickWeighted(weighted);
+  }
+
+  const weighted = candidates.map((p) => {
+    const pos = getAssignedPos(p);
+    let baseWeight = 1;
+
+    if (playType === 'CORNER') {
+      if (pos === 'DFC') baseWeight = 5.0;
+      else if (pos === 'DEL') baseWeight = 5.5;
+      else if (pos === 'EXT') baseWeight = 1.6;
+      else if (pos === 'MCD') baseWeight = 2.0;
+      else baseWeight = 0.8;
+    } else if (playType === 'CENTRO_ALTO') {
+      if (pos === 'DEL') baseWeight = 6.5;
+      else if (pos === 'EXT') baseWeight = 2.4;
+      else if (pos === 'MCO') baseWeight = 1.8;
+      else baseWeight = 0.5;
+    } else if (playType === 'BANDA' || playType === 'CONTRA') {
+      if (pos === 'DEL') baseWeight = 5.2;
+      else if (pos === 'EXT') baseWeight = 4.8;
+      else if (pos === 'MCO') baseWeight = 2.5;
+      else baseWeight = 0.7;
+    } else {
+      if (pos === 'DEL') baseWeight = 6.0;
+      else if (pos === 'EXT') baseWeight = 4.0;
+      else if (pos === 'MCO') baseWeight = 4.0;
+      else if (pos === 'MC') baseWeight = 1.5;
+      else if (pos === 'MCD') baseWeight = 0.7;
+      else baseWeight = 0.4;
+    }
+
+    const isAerial = playType === 'CORNER' || playType === 'CENTRO_ALTO';
+    // En juego aéreo, los equipos buscan claramente a sus mejores cabeceadores / torres
+    const finishBonus = isAerial
+      ? Math.max(-0.5, (getAerialRating(p) - 70) / 10)
+      : (getStat(p, 'finishing', 'tir', 75) - 70) / 36;
+
+    const repeatCount = recentActors[p.id] || 0;
+    const antiRepeat = Math.max(0.32, 1 - repeatCount * 0.25);
+
+    return {
+      player: p,
+      weight: Math.max(0.15, (baseWeight + finishBonus) * antiRepeat)
+    };
+  });
+
+  return pickWeighted(weighted);
+}
+
+function pickAssister(players, shooter, playType, sentOffIds) {
+  if (playType === 'PENALTI') return null;
+
+  const noAssistProb = playType === 'CENTRO' ? 0.35 : playType === 'CONTRA' ? 0.30 : 0.10;
+  if (Math.random() < noAssistProb) return null;
+
+  const candidates = getOutfield(players, sentOffIds).filter((p) => p.id !== shooter.id);
+  if (!candidates.length) return null;
+
+  const weighted = candidates.map((p) => {
+    const pos = getAssignedPos(p);
+    let w = 1;
+    if (playType === 'CORNER') {
+      w = ['EXT', 'MCO', 'MC', 'LD', 'LI'].includes(pos) ? 4.5 : 0.8;
+    } else if (playType === 'BANDA' || playType === 'CENTRO_ALTO') {
+      w = ['EXT', 'LD', 'LI'].includes(pos) ? 5.5 : 1.0;
+    } else {
+      w = ['MCO', 'MC', 'EXT', 'MCD'].includes(pos) ? 4.0 : 1.0;
+    }
+    const passBonus = (getStat(p, 'vision', 'pas', 75) - 70) / 35;
+    return { player: p, weight: Math.max(0.2, w + passBonus) };
+  });
+
+  return pickWeighted(weighted);
+}
+
+function pickFouler(players, sentOffIds) {
+  const candidates = getOutfield(players, sentOffIds);
+  const weighted = candidates.map((p) => {
+    const pos = getAssignedPos(p);
+    const w = ['DFC', 'MCD', 'LD', 'LI'].includes(pos) ? 4.0 : pos === 'MC' ? 2.5 : 1.0;
+    return { player: p, weight: w };
+  });
+  return pickWeighted(weighted);
+}
+
+function computePressEffect(attEval, defEval, attTac, defTac, minute) {
+  // Calidad relativa del press según la energía/ritmo/recuperación del equipo vs salida rival
+  const qualityFactor = clamp(0.65 + (attEval.pressQuality - 76) / 35, 0.45, 1.35);
+  const staminaPenalty = clamp((88 - attEval.teamStamina) / 26, 0, 1.15);
+
+  let effect = 0;
+  if (minute < CONFIG.fatigueStartMin) {
+    effect = attTac.press * CONFIG.pressEarlyMaxBonus * qualityFactor;
+    // La línea alta comprime el campo y potencia la presión
+    effect += (attTac.defLine - 0.5) * CONFIG.highLineControlBonus * (0.4 + attTac.press * 0.6);
+  } else {
+    const lateProgress = (minute - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
+    const drop = attTac.press * CONFIG.pressLateMaxPenalty * (0.45 + staminaPenalty) * (0.6 + lateProgress * 0.6);
+    effect = attTac.press * (CONFIG.pressEarlyMaxBonus * 0.35) * qualityFactor - drop;
+  }
+
+  // Presionar alto incomoda más a un equipo empeñado en tocar en corto desde atrás
+  const buildUpVulnerability = clamp((88 - defEval.buildUpQuality) / 25, -0.3, 1.0);
+  effect += attTac.press * defTac.possession * CONFIG.pressVsPossessionBonus * (0.55 + buildUpVulnerability * 0.5);
+
+  // Bloque bajo cede territorio e iniciativa
+  const lowBlockGive = clamp(0.5 - attTac.defLine, 0, 0.5) * 2;
+  effect -= lowBlockGive * CONFIG.lowBlockTerritoryPenalty;
+
+  return effect;
+}
+
+app.post('/simular', (req, res) => {
+  try {
+    const { team1, team2 } = req.body;
+
+    if (!team1?.players?.length || !team2?.players?.length) {
+      return res.status(400).json({
+        error: 'Debes enviar team1 y team2 con un array "players" de 11 jugadores cada uno.'
+      });
+    }
+
+    const name1 = team1.name || 'Local';
+    const name2 = team2.name || 'Visitante';
+    const tac1 = normalizeTactics(team1.tactics);
+    const tac2 = normalizeTactics(team2.tactics);
+
+    const sentOff1 = new Set();
+    const sentOff2 = new Set();
+    const yellowCards = {};
+
+    // Calcular ritmo de partido (número de jugadas de ataque, independiente de tarjetas)
+    const avgPress = (tac1.press + tac2.press) / 2;
+    const avgDirect = (tac1.directness + tac2.directness) / 2;
+    const avgLowBlock = (clamp(0.5 - tac1.defLine, 0, 0.5) + clamp(0.5 - tac2.defLine, 0, 0.5));
+    const tempoShift =
+      (avgPress - 0.5) * CONFIG.tempoPressWeight +
+      (avgDirect - 0.5) * CONFIG.tempoDirectWeight -
+      avgLowBlock * CONFIG.tempoLowBlockPenalty;
+
+    const totalAttacks = Math.round(clamp(rand(CONFIG.minPlays, CONFIG.maxPlays) + tempoShift, 11, 20));
+    const minutePool = [];
+    const step = 88 / totalAttacks;
+    for (let i = 0; i < totalAttacks; i++) {
+      minutePool.push(Math.round(clamp(2 + i * step + rand(-2, 2), 1, 90)));
+    }
+    minutePool.sort((a, b) => a - b);
+
+    // Generar posibles eventos disciplinarios en ventanas separadas (sin restar jugadas de ataque)
+    const avgAggression = (tac1.aggression + tac2.aggression) / 2;
+    const cardChance = clamp(
+      CONFIG.cardCheckBase + avgAggression * CONFIG.cardCheckAggWeight,
+      CONFIG.cardCheckMin,
+      CONFIG.cardCheckMax
+    );
+    const timeline = minutePool.map((minute) => ({ minute, kind: 'ATTACK' }));
+
+    // Evaluar 12 ventanas de disciplina (~1 cada 7.5 min)
+    for (let w = 0; w < 12; w++) {
+      if (Math.random() < cardChance) {
+        const min = Math.round(clamp(5 + w * 7 + rand(-3, 3), 2, 89));
+        timeline.push({ minute: min, kind: 'CARD' });
+      }
+    }
+    timeline.sort((a, b) => {
+      if (a.minute !== b.minute) return a.minute - b.minute;
+      return a.kind === 'CARD' ? -1 : 1; // tarjetas primero si coinciden en minuto
+    });
+
+    let score1 = 0;
+    let score2 = 0;
+    const stats = {
+      team1: {
+        name: name1,
+        goals: 0,
+        possession: 50,
+        shots: { total: 0, on: 0, off: 0 },
+        saves: 0,
+        corners: 0,
+        fouls: Math.round(clamp(6 + tac1.aggression * 10 + rand(-2, 2), 4, 22)),
+        yellowCards: 0,
+        redCards: 0
+      },
+      team2: {
+        name: name2,
+        goals: 0,
+        possession: 50,
+        shots: { total: 0, on: 0, off: 0 },
+        saves: 0,
+        corners: 0,
+        fouls: Math.round(clamp(6 + tac2.aggression * 10 + rand(-2, 2), 4, 22)),
+        yellowCards: 0,
+        redCards: 0
+      }
+    };
+
+    const matchScript = [];
+    const recentActors1 = {};
+    const recentActors2 = {};
+    let attacks1 = 0;
+    let attacks2 = 0;
+
+    for (let i = 0; i < timeline.length; i++) {
+      const slot = timeline[i];
+      const minute = slot.minute;
+      const ev1 = evaluateTeam(team1, minute, sentOff1, tac1);
+      const ev2 = evaluateTeam(team2, minute, sentOff2, tac2);
+
+      if (slot.kind === 'CARD') {
+        const probTeam1Card = clamp(0.5 + (tac1.aggression - tac2.aggression) * 0.42, 0.16, 0.84);
+        const isTeam1Card = Math.random() < probTeam1Card;
+        const cardTeam = isTeam1Card ? team1 : team2;
+        const cardName = isTeam1Card ? name1 : name2;
+        const cardStats = isTeam1Card ? stats.team1 : stats.team2;
+        const cardSentOff = isTeam1Card ? sentOff1 : sentOff2;
+        const cardTac = isTeam1Card ? tac1 : tac2;
+
+        const fouler = pickFouler(cardTeam.players, cardSentOff);
+        const alreadyYellow = (yellowCards[fouler.id] || 0) >= 1;
+        const directRedChance = CONFIG.directRedBase + cardTac.aggression * CONFIG.directRedAggWeight;
+        const isDirectRed = Math.random() < directRedChance && cardSentOff.size < CONFIG.maxRedCardsPerTeam;
+
+        if ((alreadyYellow || isDirectRed) && cardSentOff.size < CONFIG.maxRedCardsPerTeam) {
+          cardSentOff.add(fouler.id);
+          cardStats.redCards += 1;
+          cardStats.fouls += 1;
+          matchScript.push({
+            minute,
+            type: 'ROJA',
+            playType: isDirectRed ? 'ROJA_DIRECTA' : 'DOBLE_AMARILLA',
+            team: cardName,
+            actorId: fouler.id,
+            actorName: fouler.name,
+            score1,
+            score2,
+            text: isDirectRed
+              ? `¡Tarjeta ROJA directa para ${fouler.name}! ${cardName} se queda con uno menos.`
+              : `¡Segunda amarilla y expulsión para ${fouler.name}! ${cardName} jugará con uno menos.`
+          });
+        } else {
+          yellowCards[fouler.id] = (yellowCards[fouler.id] || 0) + 1;
+          cardStats.yellowCards += 1;
+          cardStats.fouls += 1;
+          matchScript.push({
+            minute,
+            type: 'AMARILLA',
+            playType: 'FALTA',
+            team: cardName,
+            actorId: fouler.id,
+            actorName: fouler.name,
+            score1,
+            score2,
+            text: `Tarjeta amarilla para ${fouler.name} (${cardName}) tras una falta.`
+          });
+        }
+        continue;
+      }
+
+      // Reparto de jugadas de ataque según encaje táctico, control, bandas y presión
+      const pressEffect1 = computePressEffect(ev1, ev2, tac1, tac2, minute);
+      const pressEffect2 = computePressEffect(ev2, ev1, tac2, tac1, minute);
+
+      // Premia abrir a banda si realmente tienes buenos extremos/carrileros
+      const widthBlend1 = 0.25 + tac1.width * 0.40;
+      const widthBlend2 = 0.25 + tac2.width * 0.40;
+
+      // Si juegas mucho a posesión y tienes buenos pasadores, generas más volumen
+      const possAttackBonus1 = (tac1.possession - 0.5) * 3.0 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
+      const possAttackBonus2 = (tac2.possession - 0.5) * 3.0 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
+
+      const atkScore1 =
+        ev1.control * (1 - widthBlend1) + ev1.wingThreat * widthBlend1 + pressEffect1 + possAttackBonus1;
+      const atkScore2 =
+        ev2.control * (1 - widthBlend2) + ev2.wingThreat * widthBlend2 + pressEffect2 + possAttackBonus2;
+
+      const probTeam1 = clamp(
+        0.5 + (atkScore1 - atkScore2) / CONFIG.attackShareDivisor,
+        CONFIG.attackShareMin,
+        CONFIG.attackShareMax
+      );
+      const isTeam1Attacking = Math.random() < probTeam1;
+
+      if (isTeam1Attacking) attacks1 += 1;
+      else attacks2 += 1;
+
+      const attTeam = isTeam1Attacking ? team1 : team2;
+      const attEval = isTeam1Attacking ? ev1 : ev2;
+      const defEval = isTeam1Attacking ? ev2 : ev1;
+      const attTac = isTeam1Attacking ? tac1 : tac2;
+      const defTac = isTeam1Attacking ? tac2 : tac1;
+      const attSentOff = isTeam1Attacking ? sentOff1 : sentOff2;
+      const attStats = isTeam1Attacking ? stats.team1 : stats.team2;
+      const defStats = isTeam1Attacking ? stats.team2 : stats.team1;
+      const attName = isTeam1Attacking ? name1 : name2;
+      const defName = isTeam1Attacking ? name2 : name1;
+      const recentActors = isTeam1Attacking ? recentActors1 : recentActors2;
+
+      const playType = pickPlayType(attTac, defTac);
+      if (playType === 'CORNER') attStats.corners += 1;
+
+      const shooter = pickShooter(attTeam.players, playType, recentActors, attSentOff);
+      const assister = pickAssister(attTeam.players, shooter, playType, attSentOff);
+      const fatigue = getFatigueMultiplier(shooter, minute, attTac.press);
+      const shooterPosMult = getPositionMultiplier(shooter);
+
+      let goalProb = CONFIG.baseGoalProb[playType] ?? 0.21;
+      let saveProb = CONFIG.baseSaveProb[playType] ?? 0.35;
+
+      if (playType === 'PENALTI') {
+        const penDiff = getStat(shooter, 'penalties', 'tir', 75) * shooterPosMult - defEval.gkSave;
+        goalProb = clamp(CONFIG.baseGoalProb.PENALTI + penDiff * 0.0055, 0.60, 0.94);
+        saveProb = clamp(CONFIG.baseSaveProb.PENALTI - penDiff * 0.0035, 0.05, 0.28);
+      } else {
+        let attackPower = 0;
+        let defendPower = 0;
+
+        // Factores tácticos situacionales (piedra-papel-tijera)
+        const lowBlockDef = clamp(0.5 - defTac.defLine, 0, 0.5) * 2; // 0..1 si el rival defiende muy atrás
+        const highLineDef = clamp(defTac.defLine - 0.5, 0, 0.5) * 2; // 0..1 si el rival defiende muy adelantado
+
+        if (playType === 'CORNER' || playType === 'CENTRO_ALTO') {
+          // Calidad del centro + potencial aéreo del rematador
+          const crossQualityBonus = (attEval.crosserQuality - 82) * 0.30;
+          const aerialExposureBonus = lowBlockDef * CONFIG.lowBlockAerialExposure;
+          const cornerBonus = playType === 'CENTRO_ALTO' ? 3.5 : 0; // centro en juego es más claro que córner
+          attackPower =
+            getAerialRating(shooter) * fatigue * shooterPosMult +
+            crossQualityBonus +
+            aerialExposureBonus +
+            cornerBonus;
+          defendPower = defEval.aerialDef * 0.60 + defEval.gkSave * 0.40;
+        } else if (playType === 'CONTRA') {
+          // Línea alta + presión rival dejan mucho espacio a la espalda (salvo que los DFC sean muy rápidos)
+          const paceMitigation = clamp((defEval.defPace - 78) * 0.28, -2, 6);
+          const spaceBonus =
+            (defTac.defLine - 0.5) * CONFIG.highLineContraSpace +
+            defTac.press * 3.5 +
+            (attTac.directness - 0.5) * 4.0 -
+            highLineDef * paceMitigation;
+          attackPower =
+            (getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.55 + getStat(shooter, 'finishing', 'tir', 75) * 0.45) *
+              fatigue *
+              shooterPosMult +
+            spaceBonus;
+          defendPower = defEval.defense * 0.44 + defEval.gkSave * 0.56;
+        } else if (playType === 'BANDA') {
+          const widthSynergy = (attTac.width - 0.5) * 3.5;
+          attackPower =
+            (getStat(shooter, 'finishing', 'tir', 75) * 0.62 +
+              getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.28 +
+              getStat(shooter, 'dribbling', 'reg', 75) * 0.10) *
+              fatigue *
+              shooterPosMult +
+            widthSynergy;
+          defendPower =
+            defEval.defense * 0.50 + defEval.gkSave * 0.50 + lowBlockDef * CONFIG.lowBlockBandDefBonus;
+        } else {
+          // CENTRO: el bloque bajo cierra espacios interiores; tiki-taka con mucho pase filtra mejor
+          const assocBonus = (attTac.possession - 0.5) * 2.5;
+          attackPower =
+            (getStat(shooter, 'finishing', 'tir', 75) * 0.68 + getStat(shooter, 'dribbling', 'reg', 75) * 0.32) *
+              fatigue *
+              shooterPosMult +
+            assocBonus;
+          defendPower =
+            defEval.defense * 0.48 + defEval.gkSave * 0.52 + lowBlockDef * CONFIG.lowBlockCentralDefBonus;
+        }
+
+        const diff = attackPower - defendPower;
+        goalProb = clamp(goalProb + diff * CONFIG.goalDiffSlope, CONFIG.goalProbMin, CONFIG.goalProbMax);
+        saveProb = clamp(saveProb - diff * 0.004, CONFIG.saveProbMin, CONFIG.saveProbMax);
+      }
+
+      const outcome = Math.random();
+      attStats.shots.total += 1;
+
+      if (outcome < goalProb) {
+        attStats.shots.on += 1;
+        attStats.goals += 1;
+        if (isTeam1Attacking) score1 += 1;
+        else score2 += 1;
+
+        recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+        let text = `¡GOOOL de ${shooter.name}! (${attName})`;
+        if (playType === 'PENALTI') {
+          text = `¡GOOOL de penalti de ${shooter.name} para ${attName}!`;
+        } else if (playType === 'CORNER') {
+          text = `¡GOOOL de ${shooter.name}! Cabezazo a la salida del córner${assister ? ` botado por ${assister.name}` : ''}.`;
+        } else if (playType === 'CENTRO_ALTO') {
+          text = `¡GOOOL de ${shooter.name}! Cabezazo tras un centro al área${assister ? ` de ${assister.name}` : ''}.`;
+        } else if (playType === 'CONTRA') {
+          text = `¡GOOOL de ${shooter.name} al contragolpe${assister ? ` tras pase de ${assister.name}` : ''}!`;
+        } else if (playType === 'BANDA') {
+          text = `¡GOOOL de ${shooter.name}! Define tras jugada por banda${assister ? ` con asistencia de ${assister.name}` : ''}.`;
+        } else if (assister) {
+          text = `¡GOOOL de ${shooter.name} tras asistencia de ${assister.name}!`;
+        }
+
+        matchScript.push({
+          minute,
+          type: 'GOL',
+          playType,
+          team: attName,
+          actorId: shooter.id,
+          actorName: shooter.name,
+          assistId: assister ? assister.id : null,
+          assistName: assister ? assister.name : null,
+          score1,
+          score2,
+          text
+        });
+      } else if (outcome < goalProb + saveProb) {
+        attStats.shots.on += 1;
+        defStats.saves += 1;
+        const gk = defEval.gk;
+
+        recentActors[gk.id] = (recentActors[gk.id] || 0) + 0.5;
+
+        const text =
+          playType === 'PENALTI'
+            ? `¡PARADÓN de ${gk.name}! Le detiene el penalti a ${shooter.name}.`
+            : `¡PARADÓN de ${gk.name}! Salva a ${defName} tras un remate de ${shooter.name}.`;
+
+        matchScript.push({
+          minute,
+          type: 'PARADON',
+          playType,
+          team: defName,
+          actorId: gk.id,
+          actorName: gk.name,
+          shooterId: shooter.id,
+          shooterName: shooter.name,
+          score1,
+          score2,
+          text
+        });
+      } else {
+        attStats.shots.off += 1;
+        recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+        const text =
+          playType === 'PENALTI'
+            ? `¡FUERA! ${shooter.name} falla el penalti para ${attName}.`
+            : playType === 'CORNER' || playType === 'CENTRO_ALTO'
+            ? `Remate de cabeza de ${shooter.name} (${attName}) que sale rozando el larguero.`
+            : `Ocasión clara de ${shooter.name} (${attName}), pero su disparo se marcha fuera.`;
+
+        matchScript.push({
+          minute,
+          type: 'OCASION',
+          playType,
+          team: attName,
+          actorId: shooter.id,
+          actorName: shooter.name,
+          assistId: assister ? assister.id : null,
+          assistName: assister ? assister.name : null,
+          score1,
+          score2,
+          text
+        });
+      }
+    }
+
+    // Posesión final coherente con el control, la táctica y el volumen real de ataques
+    const baseEval1 = evaluateTeam(team1, 30, new Set(), tac1);
+    const baseEval2 = evaluateTeam(team2, 30, new Set(), tac2);
+    const totalAtk = Math.max(1, attacks1 + attacks2);
+    const atkShareDiff = (attacks1 / totalAtk - 0.5) * 20;
+    const tacticPossBias =
+      (tac1.possession - tac2.possession) * 18 -
+      (tac1.directness - tac2.directness) * 7 +
+      (tac1.defLine - tac2.defLine) * 5;
+    const possDiff = (baseEval1.control - baseEval2.control) * 0.45 + tacticPossBias + atkShareDiff * 0.5;
+    const possession1 = Math.round(clamp(50 + possDiff + rand(-3, 3), 26, 74));
+    stats.team1.possession = possession1;
+    stats.team2.possession = 100 - possession1;
+
+    return res.json({
+      score1,
+      score2,
+      tacticsApplied: {
+        team1: tac1,
+        team2: tac2
+      },
+      matchScript,
+      stats
+    });
+  } catch (error) {
+    console.error('Error en la simulación:', error);
+    return res.status(500).json({
+      error: 'Error interno al simular el partido',
+      details: error.message
+    });
+  }
+});
+
+app.get('/', (req, res) => {
+  res.send('Servidor de simulación DUELS activo en http://localhost:3000');
+});
+
+app.listen(PORT, () => {
+  console.log(`🚀 Motor DUELS dinámico escuchando en http://localhost:${PORT}`);
+});

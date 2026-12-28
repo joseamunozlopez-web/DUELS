@@ -1,0 +1,52 @@
+{
+  "team1": {
+    "name": "Leyendas Blancas",
+    "tactics": {
+      "possession": 0.9,
+      "directness": 0.15,
+      "width": 0.35,
+      "crosses": 0.2,
+      "press": 0.85,
+      "defLine": 0.8,
+      "aggression": 0.35
+    },
+    "players": [
+      { "id": 1, "name": "Casillas", "pos": "POR", "ovr": 92, "height": 185, "rit": 60, "tir": 20, "pas": 65, "reg": 50, "def": 25, "fis": 78, "hea": 40, "sta": 70 },
+      { "id": 2, "name": "R. Carlos", "pos": "LI", "ovr": 91, "height": 168, "rit": 94, "tir": 85, "pas": 84, "reg": 82, "def": 82, "fis": 86, "hea": 70, "sta": 92 },
+      { "id": 3, "name": "Puyol", "pos": "DFC", "ovr": 91, "height": 178, "rit": 78, "tir": 45, "pas": 72, "reg": 66, "def": 93, "fis": 91, "hea": 90, "sta": 90 },
+      { "id": 4, "name": "Hierro", "pos": "DFC", "ovr": 90, "height": 187, "rit": 72, "tir": 70, "pas": 84, "reg": 70, "def": 91, "fis": 88, "hea": 91, "sta": 84 },
+      { "id": 5, "name": "Cafú", "pos": "LD", "ovr": 91, "height": 176, "rit": 92, "tir": 68, "pas": 86, "reg": 84, "def": 85, "fis": 84, "hea": 72, "sta": 95 },
+      { "id": 6, "name": "Redondo", "pos": "MCD", "ovr": 90, "height": 186, "rit": 75, "tir": 72, "pas": 91, "reg": 86, "def": 88, "fis": 84, "hea": 80, "sta": 88 },
+      { "id": 7, "name": "Xavi", "pos": "MC", "ovr": 93, "height": 170, "rit": 76, "tir": 76, "pas": 97, "reg": 92, "def": 74, "fis": 70, "hea": 55, "sta": 90 },
+      { "id": 8, "name": "Zidane", "pos": "MCO", "ovr": 94, "height": 185, "rit": 82, "tir": 88, "pas": 94, "reg": 95, "def": 70, "fis": 82, "hea": 82, "sta": 82 },
+      { "id": 9, "name": "Ronaldinho", "pos": "EXT", "ovr": 94, "height": 182, "rit": 90, "tir": 89, "pas": 91, "reg": 97, "def": 45, "fis": 78, "hea": 70, "sta": 80 },
+      { "id": 10, "name": "Messi", "pos": "EXT", "ovr": 95, "height": 170, "rit": 90, "tir": 95, "pas": 94, "reg": 98, "def": 38, "fis": 68, "hea": 65, "sta": 82 },
+      { "id": 11, "name": "Ronaldo Nazário", "pos": "DEL", "ovr": 95, "height": 183, "rit": 96, "tir": 95, "pas": 82, "reg": 95, "def": 40, "fis": 84, "hea": 80, "sta": 78 }
+    ]
+  },
+  "team2": {
+    "name": "Clásicos Oro",
+    "tactics": {
+      "possession": 0.2,
+      "directness": 0.9,
+      "width": 0.85,
+      "crosses": 0.75,
+      "press": 0.25,
+      "defLine": 0.2,
+      "aggression": 0.8
+    },
+    "players": [
+      { "id": 12, "name": "Buffon", "pos": "POR", "ovr": 92, "height": 192, "rit": 55, "tir": 20, "pas": 62, "reg": 45, "def": 25, "fis": 82, "hea": 45, "sta": 68 },
+      { "id": 13, "name": "Maldini", "pos": "LI", "ovr": 93, "height": 186, "rit": 84, "tir": 56, "pas": 80, "reg": 74, "def": 96, "fis": 86, "hea": 88, "sta": 88 },
+      { "id": 14, "name": "Beckenbauer", "pos": "DFC", "ovr": 93, "height": 181, "rit": 80, "tir": 75, "pas": 90, "reg": 84, "def": 94, "fis": 82, "hea": 86, "sta": 86 },
+      { "id": 15, "name": "Baresi", "pos": "DFC", "ovr": 92, "height": 176, "rit": 80, "tir": 50, "pas": 80, "reg": 72, "def": 95, "fis": 84, "hea": 85, "sta": 88 },
+      { "id": 16, "name": "Zanetti", "pos": "LD", "ovr": 90, "height": 178, "rit": 86, "tir": 66, "pas": 84, "reg": 83, "def": 88, "fis": 84, "hea": 76, "sta": 95 },
+      { "id": 17, "name": "Makelele", "pos": "MCD", "ovr": 89, "height": 174, "rit": 78, "tir": 55, "pas": 80, "reg": 76, "def": 91, "fis": 86, "hea": 74, "sta": 94 },
+      { "id": 18, "name": "Iniesta", "pos": "MC", "ovr": 92, "height": 171, "rit": 78, "tir": 74, "pas": 94, "reg": 95, "def": 68, "fis": 68, "hea": 55, "sta": 84 },
+      { "id": 19, "name": "Maradona", "pos": "MCO", "ovr": 95, "height": 165, "rit": 90, "tir": 92, "pas": 93, "reg": 98, "def": 42, "fis": 76, "hea": 66, "sta": 82 },
+      { "id": 20, "name": "Cruyff", "pos": "EXT", "ovr": 94, "height": 180, "rit": 91, "tir": 90, "pas": 91, "reg": 95, "def": 45, "fis": 74, "hea": 78, "sta": 84 },
+      { "id": 21, "name": "Cristiano", "pos": "EXT", "ovr": 94, "height": 187, "rit": 92, "tir": 95, "pas": 84, "reg": 90, "def": 40, "fis": 86, "hea": 95, "sta": 88 },
+      { "id": 22, "name": "Pelé", "pos": "DEL", "ovr": 95, "height": 173, "rit": 93, "tir": 95, "pas": 90, "reg": 95, "def": 55, "fis": 82, "hea": 88, "sta": 86 }
+    ]
+  }
+}
