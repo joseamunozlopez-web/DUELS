@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DUELS — Duelos de Oro | Simulador de Fútbol Histórico</title>
+  <title>DUELS | Simulador de Fútbol Histórico</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -160,13 +160,13 @@
       <div class="flex items-center justify-between text-[11px] font-display uppercase tracking-[0.2em] border-b-2 border-ink pb-2 mb-3">
         <span>Edición Especial de Coleccionista</span>
         <span class="hidden sm:inline text-burgundy font-bold">★ Temporada Histórica ★</span>
-        <span>Presupuesto: 2.500.000 D</span>
+        <span>Presupuesto: 3.000.000 D</span>
       </div>
 
       <div class="flex flex-col items-center">
         <div class="text-burgundy text-sm sm:text-base tracking-[0.35em] font-bold">★ ★ ★ ★ ★</div>
         <h1 class="text-poster text-5xl sm:text-7xl uppercase leading-none text-ink mt-1">
-          DUELOS <span class="text-burgundy">DE ORO</span>
+          DUELS
         </h1>
         <p class="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-navy font-semibold mt-2">
           Simulador de Fútbol Histórico por Turnos
@@ -176,13 +176,13 @@
       <!-- NAVEGACIÓN DE LAS 4 FASES -->
       <nav class="mt-5 pt-4 border-t-2 border-ink grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         <button id="tab-1" onclick="goToPhase(1)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-ink text-cream">
-          I. Draft por Turnos
+          I. Draft
         </button>
         <button id="tab-2" onclick="goToPhase(2)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
-          II. Alineación Visual
+          II. Alineación
         </button>
         <button id="tab-3" onclick="goToPhase(3)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
-          III. Pizarra Táctica
+          III. Táctica
         </button>
         <button id="tab-4" onclick="goToPhase(4)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
           IV. El Partido
@@ -204,8 +204,8 @@
               <span id="badge-turn-1" class="text-[11px] font-display uppercase px-2 py-0.5 bg-oldgold text-ink font-bold">TURNO</span>
             </div>
             <div class="flex justify-between items-baseline mt-1 font-display">
-              <span class="text-sm">Plantilla: <strong id="t1-count">0</strong>/13</span>
-              <span class="text-lg font-bold text-oldgold"><span id="t1-budget">2.500.000</span> D</span>
+              <span class="text-sm">Plantilla: <strong id="t1-count">0</strong>/14</span>
+              <span class="text-lg font-bold text-oldgold"><span id="t1-budget">3.000.000</span> D</span>
             </div>
           </div>
 
@@ -226,8 +226,8 @@
               <span id="badge-turn-2" class="hidden text-[11px] font-display uppercase px-2 py-0.5 bg-oldgold text-ink font-bold">TURNO</span>
             </div>
             <div class="flex justify-between items-baseline mt-1 font-display">
-              <span class="text-sm">Plantilla: <strong id="t2-count">0</strong>/13</span>
-              <span class="text-lg font-bold text-oldgold"><span id="t2-budget">2.500.000</span> D</span>
+              <span class="text-sm">Plantilla: <strong id="t2-count">0</strong>/14</span>
+              <span class="text-lg font-bold text-oldgold"><span id="t2-budget">3.000.000</span> D</span>
             </div>
           </div>
         </div>
@@ -239,7 +239,7 @@
         <div class="xl:col-span-3 vintage-card overflow-hidden">
           <div class="bg-navy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
             <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Local</h3>
-            <span class="text-xs font-display text-oldgold">★ 11+2 ★</span>
+            <span class="text-xs font-display text-oldgold">★ 11+3 ★</span>
           </div>
           <div id="team1-roster" class="p-2.5 space-y-1.5 max-h-[540px] overflow-y-auto"></div>
         </div>
@@ -269,7 +269,7 @@
         <div class="xl:col-span-3 vintage-card overflow-hidden">
           <div class="bg-burgundy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
             <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Visitante</h3>
-            <span class="text-xs font-display text-oldgold">★ 11+2 ★</span>
+            <span class="text-xs font-display text-oldgold">★ 11+3 ★</span>
           </div>
           <div id="team2-roster" class="p-2.5 space-y-1.5 max-h-[540px] overflow-y-auto"></div>
         </div>
@@ -317,8 +317,8 @@
           <div id="pitch-1" class="pitch-board w-full aspect-[4/5] max-w-[460px] mx-auto overflow-hidden"></div>
 
           <div>
-            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-navy">Banquillo (2 Suplentes)</div>
-            <div id="bench-1" class="grid grid-cols-2 gap-2"></div>
+            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-navy">Banquillo (3 Suplentes)</div>
+            <div id="bench-1" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
           </div>
         </div>
 
@@ -345,8 +345,8 @@
           <div id="pitch-2" class="pitch-board w-full aspect-[4/5] max-w-[460px] mx-auto overflow-hidden"></div>
 
           <div>
-            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-burgundy">Banquillo (2 Suplentes)</div>
-            <div id="bench-2" class="grid grid-cols-2 gap-2"></div>
+            <div class="font-display text-xs uppercase font-bold tracking-wider mb-1.5 text-burgundy">Banquillo (3 Suplentes)</div>
+            <div id="bench-2" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
           </div>
         </div>
       </div>
@@ -529,8 +529,8 @@
     // =========================================================
     // ESTADO GLOBAL
     // =========================================================
-    const INITIAL_BUDGET = 2500000;
-    const MAX_SQUAD = 13; // 11 titulares + 2 suplentes
+    const INITIAL_BUDGET = 3000000;
+    const MAX_SQUAD = 14; // 11 titulares + 3 suplentes
     const POSITIONS = ['ALL', 'POR', 'LD', 'LI', 'DFC', 'MCD', 'MCO', 'EXT', 'DEL'];
 
     const FORMATIONS = {
@@ -777,7 +777,7 @@
               <div class="flex justify-between items-start gap-2">
                 <div>
                   <span class="inline-block bg-ink text-oldgold font-display text-[10px] font-bold px-1.5 py-0.5 uppercase">${p.pos}</span>
-                  <span class="font-display text-[10px] uppercase text-ink/70 ml-1">${p.country || ''} ${p.era ? '· ' + p.era : ''}</span>
+                  <span class="font-display text-[10px] uppercase text-ink/70 ml-1">${(p.country || '').replace(/^[\u{1F1E0}-\u{1F1FF}\u{1F3F4}\u{E0020}-\u{E007F}\s]+/u, '')} ${p.era ? '· ' + p.era : ''}</span>
                   <h4 class="font-display font-bold text-lg uppercase leading-tight mt-0.5 text-ink">${p.name}</h4>
                 </div>
                 <div class="bg-cream border-2 border-ink px-2 py-0.5 text-center leading-none">
@@ -816,13 +816,16 @@
           return;
         }
         container.innerHTML = team.map((p, idx) => `
-          <div class="flex justify-between items-center bg-white border border-ink px-2 py-1.5 text-xs">
-            <div class="min-w-0">
-              <span class="inline-block font-display font-bold bg-ink text-cream px-1 text-[10px] mr-1">${p.pos}</span>
+          <div class="flex justify-between items-center gap-1.5 bg-white border border-ink px-2 py-1.5 text-xs">
+            <div class="min-w-0 flex items-center gap-1">
+              <span class="inline-block font-display font-bold bg-ink text-cream px-1 text-[10px] shrink-0">${p.pos}</span>
               <span class="font-display font-bold uppercase truncate">${p.name}</span>
-              <span class="text-[10px] font-display text-burgundy ml-1">${p.ovr}</span>
+              <span class="text-[10px] font-display text-burgundy shrink-0">${p.ovr}</span>
             </div>
-            <button onclick="removePlayer(${num}, '${p.id}')" class="text-burgundy font-bold px-1 hover:bg-burgundy hover:text-cream" title="Descartar">✕</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] font-display font-bold text-ink/70">${Math.round((p.price || 0) / 1000)} k</span>
+              <button onclick="removePlayer(${num}, '${p.id}')" class="text-burgundy font-bold px-1 hover:bg-burgundy hover:text-cream" title="Descartar">✕</button>
+            </div>
           </div>
         `).join('');
       });
@@ -836,7 +839,7 @@
       const team = state.turn === 1 ? state.team1 : state.team2;
       const budgetKey = state.turn === 1 ? 'budget1' : 'budget2';
 
-      if (team.length >= MAX_SQUAD) return showToast(`El Equipo ${state.turn} ya tiene los 13 jugadores.`, 'error');
+      if (team.length >= MAX_SQUAD) return showToast(`El Equipo ${state.turn} ya tiene los ${MAX_SQUAD} jugadores.`, 'error');
       if (state[budgetKey] < p.price) return showToast('Presupuesto insuficiente para este fichaje.', 'error');
 
       team.push(p);
@@ -1068,7 +1071,7 @@
               <span class="font-display font-bold text-xs text-burgundy ml-1">${p.ovr}</span>
             </button>
           `;
-        }).join('') || `<div class="col-span-2 text-xs font-serif italic text-ink/60">Sin suplentes</div>`;
+        }).join('') || `<div class="col-span-full text-xs font-serif italic text-ink/60">Sin suplentes</div>`;
       });
     }
 

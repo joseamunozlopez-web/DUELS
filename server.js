@@ -149,12 +149,14 @@ REGLAS OBLIGATORIAS:
    - Si "outOfPosition" es true (especialmente un jugador de campo haciendo de portero), menciónalo.
    - Si "fatiguePct" es alto (>= 8%), refleja el desgaste físico o la épica del tramo final.
 3. CONOCIMIENTO HISTÓRICO: Usa lo que sabes de la vida real sobre cada futbolista (su estilo icónico, potencia de tiro, regate característico, reflejos, liderazgo, apodos) cuando encaje de forma natural con la jugada y sus stats (ej.: la potencia brutal de la zurda de Roberto Carlos, el recorte de Robben, la elegancia de Zidane, el olfato de Raúl, las paradas milagrosas de Casillas o Yashin).
-4. TÁCTICAS: Conecta las jugadas con el plan de ambos entrenadores ("tacticText" y "tactics": possession, directness, width, crosses, press, defLine, aggression). Ej.: contragolpes matando una línea alta, centros castigando un bloque bajo, desgaste tras una presión feroz, o un autobús que por fin cede.
+4. TÁCTICAS Y ÓRDENES CONCRETAS: Conecta las jugadas con el plan de ambos entrenadores ("tacticText" y "tactics": possession, directness, width, crosses, press, defLine, aggression). Ej.: contragolpes matando una línea alta, centros castigando un bloque bajo, desgaste tras una presión feroz, o un autobús que por fin cede.
+   - Si "tacticText" incluye órdenes específicas sobre jugadores, roles o movimientos (ej.: un delantero jugando de espaldas para abrir huecos a los extremos, caer a banda, marcajes concretos), úsalas para dar sentido táctico al desarrollo de la jugada (respetando siempre la regla 1 de FIDELIDAD TOTAL: sin inventar goles ni cambiar protagonistas).
+   - DOSIFICACIÓN OBLIGATORIA: NO repitas ni menciones esas órdenes concretas en todas las jugadas. Incorpóralas de forma orgánica solo en unas pocas acciones clave (2 o 3 momentos del partido como máximo) donde realmente encajen con los protagonistas o el tipo de jugada.
 5. CONTINUIDAD SIN SPOILERS: Puedes enlazar con lo que ya pasó ANTES en el partido (ej.: segunda amarilla, doblete, respuesta inmediata, revancha tras un paradón previo, empate o remontada según "scoreBefore" -> "scoreAfter"). PROHIBIDO hacer spoilers de jugadas futuras (en el min 15 no sabes cómo acabará el partido).
 6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION y AMARILLA. Evita repetir las mismas muletillas entre jugadas seguidas.
 7. FORMATO JSON ESTRICTO: Responde únicamente con {"narrations":[{"index":0,"text":"..."}]} incluyendo exactamente una entrada por cada jugada y manteniendo el mismo "index".`;
 
-  const prompt = `Redacta la narración emocionante jugada a jugada para este partido:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
+  const prompt = `Redacta la narración emocionante jugada a jugada para este partido. Ten en cuenta las órdenes específicas de "tacticText" solo en las jugadas clave donde encajen de forma natural, sin repetirlas en todas:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
   return { prompt, systemInstruction };
 }
 
