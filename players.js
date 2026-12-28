@@ -1,6 +1,18 @@
-// Fórmula exponencial de precios utilizada en Duels Muñoz Mora
-function computePrice(ovr) {
-  return Math.round((65000 * Math.pow(1.22, ovr - 87)) / 5000) * 5000;
+const POS_PRICE_MULT = {
+  DEL: 1.12,
+  EXT: 1.08,
+  MCO: 1.00,
+  MCD: 0.95,
+  DFC: 0.90,
+  LD: 0.88,
+  LI: 0.88,
+  POR: 0.82
+};
+
+// Fórmula exponencial de precios ajustada por posición
+function computePrice(ovr, pos) {
+  const mult = POS_PRICE_MULT[pos] || 1;
+  return Math.round((65000 * Math.pow(1.22, ovr - 87) * mult) / 5000) * 5000;
 }
 
 const RAW_PLAYERS = [
@@ -150,4 +162,4 @@ const RAW_PLAYERS = [
 ];
 
 // Array final con el precio calculado dinámicamente
-const PLAYERS = RAW_PLAYERS.map(p => ({ ...p, price: computePrice(p.ovr) }));
+const PLAYERS = RAW_PLAYERS.map(p => ({ ...p, price: computePrice(p.ovr, p.pos) }));

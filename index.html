@@ -755,7 +755,7 @@
                  (p.era || '').toLowerCase().includes(q) ||
                  (p.pos || '').toLowerCase().includes(q);
         })
-        .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+        .sort((a, b) => ((b.price || 0) - (a.price || 0)) || ((b.ovr || 0) - (a.ovr || 0)));
 
       if (!filtered.length) {
         grid.innerHTML = `<div class="col-span-full text-center p-6 font-serif italic text-ink/70">No hay jugadores con ese filtro.</div>`;
