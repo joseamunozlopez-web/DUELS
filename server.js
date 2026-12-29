@@ -1,4 +1,5 @@
 require('dotenv').config();
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 
@@ -42,14 +43,22 @@ async function callGeminiJSON(prompt, options = {}) {
       body.systemInstruction = { parts: [{ text: options.systemInstruction }] };
     }
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify(body)
-    });
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(options.timeoutMs || 8000)
+      });
+    } catch (fetchErr) {
+      console.warn(`Gemini (${model}) timeout o error de red:`, fetchErr.message);
+      lastError = new Error(fetchErr.name === 'TimeoutError' ? `Timeout en ${model}` : fetchErr.message);
+      continue;
+    }
 
     if (res.ok) {
       const data = await res.json();
@@ -132,6 +141,7 @@ function buildNarrationPrompt(matchData) {
       strikeDetail: ctx.strikeDetail ?? null,
       fatiguePct: ctx.fatiguePct ?? null,
       manDown: ctx.manDown ?? null,
+      ...(ctx.penaltyPhase ? { penaltyPhase: ctx.penaltyPhase } : {}),
       ...(typeof ctx.foulerYellowsBefore === 'number' ? { foulerYellowsBefore: ctx.foulerYellowsBefore } : {})
     };
   });
@@ -153,7 +163,8 @@ REGLAS OBLIGATORIAS:
    - Si "tacticText" incluye órdenes específicas sobre jugadores, roles o movimientos (ej.: un delantero jugando de espaldas para abrir huecos a los extremos, caer a banda, marcajes concretos), úsalas para dar sentido táctico al desarrollo de la jugada (respetando siempre la regla 1 de FIDELIDAD TOTAL: sin inventar goles ni cambiar protagonistas).
    - DOSIFICACIÓN OBLIGATORIA: NO repitas ni menciones esas órdenes concretas en todas las jugadas. Incorpóralas de forma orgánica solo en unas pocas acciones clave (2 o 3 momentos del partido como máximo) donde realmente encajen con los protagonistas o el tipo de jugada.
 5. CONTINUIDAD SIN SPOILERS: Puedes enlazar con lo que ya pasó ANTES en el partido (ej.: segunda amarilla, doblete, respuesta inmediata, revancha tras un paradón previo, empate o remontada según "scoreBefore" -> "scoreAfter"). PROHIBIDO hacer spoilers de jugadas futuras (en el min 15 no sabes cómo acabará el partido).
-6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION y AMARILLA. Evita repetir las mismas muletillas entre jugadas seguidas.
+   - PENALTIS EN DOS PARTES: Cuando veas un evento con "type": "PENALTI" ("penaltyPhase": "AVISO"), narra únicamente la señalización de la pena máxima y la máxima tensión previa (el lanzador frente al portero desde los once metros), SIN revelar ni insinuar si será gol, parada o fallo. En la jugada siguiente ("playType": "PENALTI", "penaltyPhase": "RESULTADO"), narra la carrera, el lanzamiento y el desenlace exacto.
+6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION, AMARILLA y PENALTI (aviso). Evita repetir las mismas muletillas entre jugadas seguidas.
 7. FORMATO JSON ESTRICTO: Responde únicamente con {"narrations":[{"index":0,"text":"..."}]} incluyendo exactamente una entrada por cada jugada y manteniendo el mismo "index".`;
 
   const prompt = `Redacta la narración emocionante jugada a jugada para este partido. Ten en cuenta las órdenes específicas de "tacticText" solo en las jugadas clave donde encajen de forma natural, sin repetirlas en todas:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
@@ -375,19 +386,20 @@ function getAerialRating(player) {
   return hea * 0.80 + heightBonus;
 }
 
-// Penalización por cansancio a partir del minuto 60 según resistencia (sta) y el dial "press"
-function getFatigueMultiplier(player, minute, pressDial) {
-  if (minute <= CONFIG.fatigueStartMin) return 1;
+// Penalización por cansancio tras 60 minutos jugados según resistencia (sta), entrada al campo y dial "press"
+function getFatigueMultiplier(player, minute, pressDial, entryMinute = 0) {
+  const playedMinutes = Math.max(0, minute - (Number(entryMinute) || 0));
+  if (playedMinutes <= CONFIG.fatigueStartMin) return 1;
   const sta = getStat(player, 'stamina', 'sta', getStat(player, 'stamina', 'fis', 75));
-  const progress = (minute - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
+  const progress = (playedMinutes - CONFIG.fatigueStartMin) / (90 - CONFIG.fatigueStartMin);
   const baseDrop = CONFIG.fatigueBaseDrop + pressDial * CONFIG.fatiguePressDrop;
   const staminaFactor = clamp((100 - sta) / 42, 0.22, 1.45);
   return clamp(1 - progress * baseDrop * staminaFactor, CONFIG.fatigueFloor, 1);
 }
 
-function getFatiguePct(player, minute, pressDial) {
+function getFatiguePct(player, minute, pressDial, entryMinute = 0) {
   if (!player) return 0;
-  return Math.round((1 - getFatigueMultiplier(player, minute, pressDial)) * 100);
+  return Math.round((1 - getFatigueMultiplier(player, minute, pressDial, entryMinute)) * 100);
 }
 
 // Resumen completo del jugador para que el narrador conozca sus stats y rasgos reales
@@ -450,11 +462,12 @@ function pickStrikeDetail(shooter, playType) {
 }
 
 // Evalúa la fuerza actual de un equipo aplicando sus 7 diales, expulsados y penalización por posición
-function evaluateTeam(teamData, minute, sentOffIds, tactics) {
+function evaluateTeam(teamData, minute, sentOffIds, tactics, entryMinutes = {}) {
   const allPlayers = teamData.players || [];
   const active = getActivePlayers(allPlayers, sentOffIds);
   const outfield = getOutfield(allPlayers, sentOffIds);
   const gk = getGK(allPlayers, sentOffIds);
+  const fatOf = (p) => getFatigueMultiplier(p, minute, tactics.press, entryMinutes[p.id] || 0);
 
   const missingCount = Math.max(0, allPlayers.length - active.length);
   const manDownPenalty = clamp(1 - missingCount * CONFIG.manDownPenaltyPerPlayer, 0.55, 1);
@@ -471,7 +484,7 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics) {
       (midPlayers.length ? midPlayers : outfield).map(
         (p) =>
           (getStat(p, 'shortPassing', 'pas', 75) * 0.58 + getStat(p, 'dribbling', 'reg', 75) * 0.42) *
-          getFatigueMultiplier(p, minute, tactics.press) *
+          fatOf(p) *
           getPositionMultiplier(p)
       )
     ) * manDownPenalty;
@@ -483,7 +496,7 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics) {
           (getStat(p, 'sprintSpeed', 'rit', 75) * 0.52 +
             getStat(p, 'crossing', 'pas', 75) * 0.33 +
             getStat(p, 'dribbling', 'reg', 75) * 0.15) *
-          getFatigueMultiplier(p, minute, tactics.press) *
+          fatOf(p) *
           getPositionMultiplier(p)
       )
     ) * manDownPenalty;
@@ -504,7 +517,7 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics) {
     (cbPlayers.length ? cbPlayers : defPlayers.length ? defPlayers : outfield).map(
       (p) =>
         getStat(p, 'sprintSpeed', 'rit', 75) *
-        getFatigueMultiplier(p, minute, tactics.press) *
+        fatOf(p) *
         getPositionMultiplier(p)
     )
   );
@@ -539,7 +552,7 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics) {
       (defPlayers.length ? defPlayers : outfield).map(
         (p) =>
           (getStat(p, 'standingTackle', 'def', 75) * 0.65 + getStat(p, 'strength', 'fis', 75) * 0.35) *
-          getFatigueMultiplier(p, minute, tactics.press) *
+          fatOf(p) *
           getPositionMultiplier(p)
       )
     ) +
@@ -1037,8 +1050,28 @@ app.post('/simular', (req, res) => {
         ...(assister ? { assistId: assister.id, assistName: assister.name } : {}),
         strikeDetail,
         manDown: { team1: sentOff1.size, team2: sentOff2.size },
-        fatiguePct: fatigueCtx
+        fatiguePct: fatigueCtx,
+        ...(playType === 'PENALTI' ? { penaltyPhase: 'RESULTADO' } : {})
       };
+
+      if (playType === 'PENALTI') {
+        matchScript.push({
+          minute,
+          type: 'PENALTI',
+          playType: 'PENALTI',
+          team: attName,
+          actorId: shooter.id,
+          actorName: shooter.name,
+          score1: scoreBefore1,
+          score2: scoreBefore2,
+          text: `¡PENALTI a favor de ${attName}! ${shooter.name} toma el balón y se prepara para lanzar desde los once metros ante ${gk.name}.`,
+          context: {
+            ...basePlayContext,
+            penaltyPhase: 'AVISO'
+          }
+        });
+      }
+
       attStats.shots.total += 1;
 
       if (outcome < goalProb) {
@@ -1236,6 +1269,792 @@ app.post('/narrar', async (req, res) => {
   } catch (error) {
     console.error('Error en /narrar:', error.message);
     return res.status(502).json({ error: error.message || 'No se pudo generar la narración con Gemini' });
+  }
+});
+
+// =========================================================
+// MOTOR EN VIVO JUGADA A JUGADA + ÓRDENES TÁCTICAS EN LENGUAJE NATURAL
+// =========================================================
+const liveMatches = new Map();
+
+const FORMATION_ROLES = {
+  '4-3-3': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'MCD', 'MCO', 'MCO', 'EXT', 'DEL', 'EXT'],
+  '4-4-2': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'EXT', 'MCD', 'MCO', 'EXT', 'DEL', 'DEL'],
+  '4-5-1': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'EXT', 'MCD', 'MCO', 'MCD', 'EXT', 'DEL'],
+  '4-2-3-1': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'MCD', 'MCD', 'EXT', 'MCO', 'EXT', 'DEL'],
+  '3-5-2': ['POR', 'DFC', 'DFC', 'DFC', 'LI', 'MCD', 'MCO', 'MCO', 'LD', 'DEL', 'DEL'],
+  '5-3-2': ['POR', 'LI', 'DFC', 'DFC', 'DFC', 'LD', 'MCD', 'MCO', 'MCD', 'DEL', 'DEL'],
+  '5-4-1': ['POR', 'LI', 'DFC', 'DFC', 'DFC', 'LD', 'EXT', 'MCD', 'MCO', 'EXT', 'DEL']
+};
+
+function buildMatchTimeline(tac1, tac2) {
+  const avgPress = (tac1.press + tac2.press) / 2;
+  const avgDirect = (tac1.directness + tac2.directness) / 2;
+  const avgLowBlock = clamp(0.5 - tac1.defLine, 0, 0.5) + clamp(0.5 - tac2.defLine, 0, 0.5);
+  const tempoShift =
+    (avgPress - 0.5) * CONFIG.tempoPressWeight +
+    (avgDirect - 0.5) * CONFIG.tempoDirectWeight -
+    avgLowBlock * CONFIG.tempoLowBlockPenalty;
+
+  const totalAttacks = Math.round(clamp(rand(CONFIG.minPlays, CONFIG.maxPlays) + tempoShift, 11, 20));
+  const minutePool = [];
+  const step = 88 / totalAttacks;
+  for (let i = 0; i < totalAttacks; i++) {
+    minutePool.push(Math.round(clamp(2 + i * step + rand(-2, 2), 1, 90)));
+  }
+  minutePool.sort((a, b) => a - b);
+
+  const avgAggression = (tac1.aggression + tac2.aggression) / 2;
+  const cardChance = clamp(
+    CONFIG.cardCheckBase + avgAggression * CONFIG.cardCheckAggWeight,
+    CONFIG.cardCheckMin,
+    CONFIG.cardCheckMax
+  );
+  const timeline = minutePool.map((minute) => ({ minute, kind: 'ATTACK' }));
+
+  for (let w = 0; w < 12; w++) {
+    if (Math.random() < cardChance) {
+      const min = Math.round(clamp(5 + w * 7 + rand(-3, 3), 2, 89));
+      timeline.push({ minute: min, kind: 'CARD' });
+    }
+  }
+  timeline.sort((a, b) => {
+    if (a.minute !== b.minute) return a.minute - b.minute;
+    return a.kind === 'CARD' ? -1 : 1;
+  });
+  return timeline;
+}
+
+function updateLivePossession(match) {
+  const tac1 = match.team1.tactics;
+  const tac2 = match.team2.tactics;
+  const refMin = Math.max(30, match.minute || 30);
+  const baseEval1 = evaluateTeam(match.team1, refMin, match.sentOff1, tac1, match.entryMinutes1);
+  const baseEval2 = evaluateTeam(match.team2, refMin, match.sentOff2, tac2, match.entryMinutes2);
+  const totalAtk = Math.max(1, match.attacks1 + match.attacks2);
+  const atkShareDiff = (match.attacks1 / totalAtk - 0.5) * 20;
+  const tacticPossBias =
+    (tac1.possession - tac2.possession) * 18 -
+    (tac1.directness - tac2.directness) * 7 +
+    (tac1.defLine - tac2.defLine) * 5;
+  const possDiff = (baseEval1.control - baseEval2.control) * 0.45 + tacticPossBias + atkShareDiff * 0.5;
+  const possession1 = Math.round(clamp(50 + possDiff, 26, 74));
+  match.stats.team1.possession = possession1;
+  match.stats.team2.possession = 100 - possession1;
+}
+
+function serializeLiveState(match) {
+  return {
+    matchId: match.id,
+    minute: match.minute,
+    score1: match.score1,
+    score2: match.score2,
+    finished: match.finished,
+    cursor: match.cursor,
+    totalSlots: match.timeline.length,
+    team1: {
+      name: match.team1.name,
+      formation: match.team1.formation,
+      tactic: match.team1.tactic,
+      tactics: match.team1.tactics,
+      subsLeft: match.team1.subsLeft,
+      players: match.team1.players,
+      bench: match.team1.bench
+    },
+    team2: {
+      name: match.team2.name,
+      formation: match.team2.formation,
+      tactic: match.team2.tactic,
+      tactics: match.team2.tactics,
+      subsLeft: match.team2.subsLeft,
+      players: match.team2.players,
+      bench: match.team2.bench
+    },
+    stats: match.stats,
+    playersById: match.playersById,
+    matchScript: match.matchScript
+  };
+}
+
+function simulateLiveSlot(match) {
+  const slot = match.timeline[match.cursor];
+  match.cursor += 1;
+  if (!slot) return [];
+
+  const minute = Math.max(match.minute, slot.minute);
+  match.minute = minute;
+
+  const team1 = match.team1;
+  const team2 = match.team2;
+  const name1 = team1.name;
+  const name2 = team2.name;
+  const tac1 = team1.tactics;
+  const tac2 = team2.tactics;
+
+  const ev1 = evaluateTeam(team1, minute, match.sentOff1, tac1, match.entryMinutes1);
+  const ev2 = evaluateTeam(team2, minute, match.sentOff2, tac2, match.entryMinutes2);
+  const generated = [];
+
+  if (slot.kind === 'CARD') {
+    const probTeam1Card = clamp(0.5 + (tac1.aggression - tac2.aggression) * 0.42, 0.16, 0.84);
+    const isTeam1Card = Math.random() < probTeam1Card;
+    const cardTeam = isTeam1Card ? team1 : team2;
+    const cardName = isTeam1Card ? name1 : name2;
+    const oppName = isTeam1Card ? name2 : name1;
+    const cardStats = isTeam1Card ? match.stats.team1 : match.stats.team2;
+    const cardSentOff = isTeam1Card ? match.sentOff1 : match.sentOff2;
+    const cardTac = isTeam1Card ? tac1 : tac2;
+    const cardEntries = isTeam1Card ? match.entryMinutes1 : match.entryMinutes2;
+
+    const fouler = pickFouler(cardTeam.players, cardSentOff);
+    const yellowsBefore = match.yellowCards[fouler.id] || 0;
+    const alreadyYellow = yellowsBefore >= 1;
+    const directRedChance = CONFIG.directRedBase + cardTac.aggression * CONFIG.directRedAggWeight;
+    const isDirectRed = Math.random() < directRedChance && cardSentOff.size < CONFIG.maxRedCardsPerTeam;
+    const scoreBefore1 = match.score1;
+    const scoreBefore2 = match.score2;
+
+    if ((alreadyYellow || isDirectRed) && cardSentOff.size < CONFIG.maxRedCardsPerTeam) {
+      cardSentOff.add(fouler.id);
+      cardStats.redCards += 1;
+      cardStats.fouls += 1;
+      generated.push({
+        minute,
+        type: 'ROJA',
+        playType: isDirectRed ? 'ROJA_DIRECTA' : 'DOBLE_AMARILLA',
+        team: cardName,
+        actorId: fouler.id,
+        actorName: fouler.name,
+        score1: match.score1,
+        score2: match.score2,
+        text: isDirectRed
+          ? `¡Tarjeta ROJA directa para ${fouler.name}! ${cardName} se queda con uno menos.`
+          : `¡Segunda amarilla y expulsión para ${fouler.name}! ${cardName} jugará con uno menos.`,
+        context: {
+          cardTeam: cardName,
+          opponentTeam: oppName,
+          scoreBefore1,
+          scoreBefore2,
+          foulerYellowsBefore: yellowsBefore,
+          manDown: { team1: match.sentOff1.size, team2: match.sentOff2.size },
+          fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press, cardEntries[fouler.id] || 0) }
+        }
+      });
+    } else {
+      match.yellowCards[fouler.id] = yellowsBefore + 1;
+      cardStats.yellowCards += 1;
+      cardStats.fouls += 1;
+      generated.push({
+        minute,
+        type: 'AMARILLA',
+        playType: 'FALTA',
+        team: cardName,
+        actorId: fouler.id,
+        actorName: fouler.name,
+        score1: match.score1,
+        score2: match.score2,
+        text: `Tarjeta amarilla para ${fouler.name} (${cardName}) tras una falta.`,
+        context: {
+          cardTeam: cardName,
+          opponentTeam: oppName,
+          scoreBefore1,
+          scoreBefore2,
+          foulerYellowsBefore: yellowsBefore,
+          manDown: { team1: match.sentOff1.size, team2: match.sentOff2.size },
+          fatiguePct: { actor: getFatiguePct(fouler, minute, cardTac.press, cardEntries[fouler.id] || 0) }
+        }
+      });
+    }
+  } else {
+    const pressEffect1 = computePressEffect(ev1, ev2, tac1, tac2, minute);
+    const pressEffect2 = computePressEffect(ev2, ev1, tac2, tac1, minute);
+    const widthBlend1 = 0.25 + tac1.width * 0.40;
+    const widthBlend2 = 0.25 + tac2.width * 0.40;
+    const possAttackBonus1 = (tac1.possession - 0.5) * 3.0 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
+    const possAttackBonus2 = (tac2.possession - 0.5) * 3.0 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
+
+    const atkScore1 = ev1.control * (1 - widthBlend1) + ev1.wingThreat * widthBlend1 + pressEffect1 + possAttackBonus1;
+    const atkScore2 = ev2.control * (1 - widthBlend2) + ev2.wingThreat * widthBlend2 + pressEffect2 + possAttackBonus2;
+
+    const probTeam1 = clamp(
+      0.5 + (atkScore1 - atkScore2) / CONFIG.attackShareDivisor,
+      CONFIG.attackShareMin,
+      CONFIG.attackShareMax
+    );
+    const isTeam1Attacking = Math.random() < probTeam1;
+
+    if (isTeam1Attacking) match.attacks1 += 1;
+    else match.attacks2 += 1;
+
+    const attTeam = isTeam1Attacking ? team1 : team2;
+    const attEval = isTeam1Attacking ? ev1 : ev2;
+    const defEval = isTeam1Attacking ? ev2 : ev1;
+    const attTac = isTeam1Attacking ? tac1 : tac2;
+    const defTac = isTeam1Attacking ? tac2 : tac1;
+    const attSentOff = isTeam1Attacking ? match.sentOff1 : match.sentOff2;
+    const attStats = isTeam1Attacking ? match.stats.team1 : match.stats.team2;
+    const defStats = isTeam1Attacking ? match.stats.team2 : match.stats.team1;
+    const attName = isTeam1Attacking ? name1 : name2;
+    const defName = isTeam1Attacking ? name2 : name1;
+    const recentActors = isTeam1Attacking ? match.recentActors1 : match.recentActors2;
+    const attEntries = isTeam1Attacking ? match.entryMinutes1 : match.entryMinutes2;
+    const defEntries = isTeam1Attacking ? match.entryMinutes2 : match.entryMinutes1;
+
+    const playType = pickPlayType(attTac, defTac);
+    if (playType === 'CORNER') attStats.corners += 1;
+
+    const shooter = pickShooter(attTeam.players, playType, recentActors, attSentOff);
+    const assister = pickAssister(attTeam.players, shooter, playType, attSentOff);
+    const fatigue = getFatigueMultiplier(shooter, minute, attTac.press, attEntries[shooter.id] || 0);
+    const shooterPosMult = getPositionMultiplier(shooter);
+
+    let goalProb = CONFIG.baseGoalProb[playType] ?? 0.21;
+    let saveProb = CONFIG.baseSaveProb[playType] ?? 0.35;
+
+    if (playType === 'PENALTI') {
+      const penDiff = getStat(shooter, 'penalties', 'tir', 75) * shooterPosMult - defEval.gkSave;
+      goalProb = clamp(CONFIG.baseGoalProb.PENALTI + penDiff * 0.0055, 0.60, 0.94);
+      saveProb = clamp(CONFIG.baseSaveProb.PENALTI - penDiff * 0.0035, 0.05, 0.28);
+    } else {
+      let attackPower = 0;
+      let defendPower = 0;
+      const lowBlockDef = clamp(0.5 - defTac.defLine, 0, 0.5) * 2;
+      const highLineDef = clamp(defTac.defLine - 0.5, 0, 0.5) * 2;
+
+      if (playType === 'CORNER' || playType === 'CENTRO_ALTO') {
+        const crossQualityBonus = (attEval.crosserQuality - 82) * 0.30;
+        const aerialExposureBonus = lowBlockDef * CONFIG.lowBlockAerialExposure;
+        const cornerBonus = playType === 'CENTRO_ALTO' ? 3.5 : 0;
+        attackPower =
+          getAerialRating(shooter) * fatigue * shooterPosMult +
+          crossQualityBonus +
+          aerialExposureBonus +
+          cornerBonus;
+        defendPower = defEval.aerialDef * 0.60 + defEval.gkSave * 0.40;
+      } else if (playType === 'CONTRA') {
+        const paceMitigation = clamp((defEval.defPace - 78) * 0.28, -2, 6);
+        const spaceBonus =
+          (defTac.defLine - 0.5) * CONFIG.highLineContraSpace +
+          defTac.press * 3.5 +
+          (attTac.directness - 0.5) * 4.0 -
+          highLineDef * paceMitigation;
+        attackPower =
+          (getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.55 + getStat(shooter, 'finishing', 'tir', 75) * 0.45) *
+            fatigue *
+            shooterPosMult +
+          spaceBonus;
+        defendPower = defEval.defense * 0.44 + defEval.gkSave * 0.56;
+      } else if (playType === 'BANDA') {
+        const widthSynergy = (attTac.width - 0.5) * 3.5;
+        attackPower =
+          (getStat(shooter, 'finishing', 'tir', 75) * 0.62 +
+            getStat(shooter, 'sprintSpeed', 'rit', 75) * 0.28 +
+            getStat(shooter, 'dribbling', 'reg', 75) * 0.10) *
+            fatigue *
+            shooterPosMult +
+          widthSynergy;
+        defendPower = defEval.defense * 0.50 + defEval.gkSave * 0.50 + lowBlockDef * CONFIG.lowBlockBandDefBonus;
+      } else {
+        const assocBonus = (attTac.possession - 0.5) * 2.5;
+        attackPower =
+          (getStat(shooter, 'finishing', 'tir', 75) * 0.68 + getStat(shooter, 'dribbling', 'reg', 75) * 0.32) *
+            fatigue *
+            shooterPosMult +
+          assocBonus;
+        defendPower = defEval.defense * 0.48 + defEval.gkSave * 0.52 + lowBlockDef * CONFIG.lowBlockCentralDefBonus;
+      }
+
+      const diff = attackPower - defendPower;
+      goalProb = clamp(goalProb + diff * CONFIG.goalDiffSlope, CONFIG.goalProbMin, CONFIG.goalProbMax);
+      saveProb = clamp(saveProb - diff * 0.004, CONFIG.saveProbMin, CONFIG.saveProbMax);
+    }
+
+    const outcome = Math.random();
+    const scoreBefore1 = match.score1;
+    const scoreBefore2 = match.score2;
+    const strikeDetail = pickStrikeDetail(shooter, playType);
+    const gk = defEval.gk;
+    const fatigueCtx = {
+      shooter: getFatiguePct(shooter, minute, attTac.press, attEntries[shooter.id] || 0),
+      ...(assister ? { assist: getFatiguePct(assister, minute, attTac.press, attEntries[assister.id] || 0) } : {}),
+      gk: getFatiguePct(gk, minute, defTac.press, defEntries[gk.id] || 0)
+    };
+    const basePlayContext = {
+      attackingTeam: attName,
+      defendingTeam: defName,
+      scoreBefore1,
+      scoreBefore2,
+      gkId: gk.id,
+      gkName: gk.name,
+      ...(assister ? { assistId: assister.id, assistName: assister.name } : {}),
+      strikeDetail,
+      manDown: { team1: match.sentOff1.size, team2: match.sentOff2.size },
+      fatiguePct: fatigueCtx,
+      ...(playType === 'PENALTI' ? { penaltyPhase: 'RESULTADO' } : {})
+    };
+
+    if (playType === 'PENALTI') {
+      generated.push({
+        minute,
+        type: 'PENALTI',
+        playType: 'PENALTI',
+        team: attName,
+        actorId: shooter.id,
+        actorName: shooter.name,
+        score1: scoreBefore1,
+        score2: scoreBefore2,
+        text: `¡PENALTI a favor de ${attName}! ${shooter.name} toma el balón y se prepara para lanzar desde los once metros ante ${gk.name}.`,
+        context: { ...basePlayContext, penaltyPhase: 'AVISO' }
+      });
+    }
+
+    attStats.shots.total += 1;
+
+    if (outcome < goalProb) {
+      attStats.shots.on += 1;
+      attStats.goals += 1;
+      if (isTeam1Attacking) match.score1 += 1;
+      else match.score2 += 1;
+      recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+      let text = `¡GOOOL de ${shooter.name}! (${attName})`;
+      if (playType === 'PENALTI') text = `¡GOOOL de penalti de ${shooter.name} para ${attName}!`;
+      else if (playType === 'CORNER') text = `¡GOOOL de ${shooter.name}! Cabezazo a la salida del córner${assister ? ` botado por ${assister.name}` : ''}.`;
+      else if (playType === 'CENTRO_ALTO') text = `¡GOOOL de ${shooter.name}! Cabezazo tras un centro al área${assister ? ` de ${assister.name}` : ''}.`;
+      else if (playType === 'CONTRA') text = `¡GOOOL de ${shooter.name} al contragolpe${assister ? ` tras pase de ${assister.name}` : ''}!`;
+      else if (playType === 'BANDA') text = `¡GOOOL de ${shooter.name}! Define tras jugada por banda${assister ? ` con asistencia de ${assister.name}` : ''}.`;
+      else if (assister) text = `¡GOOOL de ${shooter.name} tras asistencia de ${assister.name}!`;
+
+      generated.push({
+        minute,
+        type: 'GOL',
+        playType,
+        team: attName,
+        actorId: shooter.id,
+        actorName: shooter.name,
+        assistId: assister ? assister.id : null,
+        assistName: assister ? assister.name : null,
+        score1: match.score1,
+        score2: match.score2,
+        text,
+        context: basePlayContext
+      });
+    } else if (outcome < goalProb + saveProb) {
+      attStats.shots.on += 1;
+      defStats.saves += 1;
+      recentActors[gk.id] = (recentActors[gk.id] || 0) + 0.5;
+
+      const text =
+        playType === 'PENALTI'
+          ? `¡PARADÓN de ${gk.name}! Le detiene el penalti a ${shooter.name}.`
+          : `¡PARADÓN de ${gk.name}! Salva a ${defName} tras un remate de ${shooter.name}.`;
+
+      generated.push({
+        minute,
+        type: 'PARADON',
+        playType,
+        team: defName,
+        actorId: gk.id,
+        actorName: gk.name,
+        shooterId: shooter.id,
+        shooterName: shooter.name,
+        score1: match.score1,
+        score2: match.score2,
+        text,
+        context: basePlayContext
+      });
+    } else {
+      attStats.shots.off += 1;
+      recentActors[shooter.id] = (recentActors[shooter.id] || 0) + 1;
+
+      const text =
+        playType === 'PENALTI'
+          ? `¡FUERA! ${shooter.name} falla el penalti para ${attName}.`
+          : playType === 'CORNER' || playType === 'CENTRO_ALTO'
+          ? `Remate de cabeza de ${shooter.name} (${attName}) que sale rozando el larguero.`
+          : `Ocasión clara de ${shooter.name} (${attName}), pero su disparo se marcha fuera.`;
+
+      generated.push({
+        minute,
+        type: 'OCASION',
+        playType,
+        team: attName,
+        actorId: shooter.id,
+        actorName: shooter.name,
+        assistId: assister ? assister.id : null,
+        assistName: assister ? assister.name : null,
+        score1: match.score1,
+        score2: match.score2,
+        text,
+        context: basePlayContext
+      });
+    }
+  }
+
+  generated.forEach((ev) => {
+    ev.engineText = ev.text;
+    match.matchScript.push(ev);
+  });
+
+  updateLivePossession(match);
+  if (match.cursor >= match.timeline.length) {
+    match.finished = true;
+  }
+  return generated;
+}
+
+async function narrateLiveEvents(match, newEvents) {
+  if (!newEvents.length) return null;
+  const startIdx = match.matchScript.length - newEvents.length;
+  const payload = {
+    matchScript: newEvents,
+    playersById: match.playersById,
+    formations: { team1: match.team1.formation, team2: match.team2.formation },
+    tacticsText: { team1: match.team1.tactic, team2: match.team2.tactic },
+    tacticsApplied: { team1: match.team1.tactics, team2: match.team2.tactics },
+    stats: match.stats
+  };
+
+  const { prompt, systemInstruction } = buildNarrationPrompt(payload);
+  const recentNotes = match.pendingTacticalNotes.splice(0, 4);
+  const extraCtx = recentNotes.length
+    ? `\n\nCAMBIOS Y AJUSTES TÁCTICOS RECIENTES EN VIVO (menciónalos solo si encajan con los protagonistas):\n- ${recentNotes.join('\n- ')}`
+    : '';
+
+  const { parsed, model } = await callGeminiJSON(prompt + extraCtx, {
+    systemInstruction,
+    temperature: 0.85,
+    maxOutputTokens: 1200
+  });
+
+  const list = Array.isArray(parsed?.narrations)
+    ? parsed.narrations
+    : Array.isArray(parsed)
+    ? parsed
+    : [];
+
+  newEvents.forEach((ev, localIdx) => {
+    const item = list.find((x) => x && x.index === localIdx) || list[localIdx];
+    const txt = typeof item === 'string' ? item.trim() : item?.text?.trim();
+    if (txt) {
+      ev.aiText = txt;
+      if (match.matchScript[startIdx + localIdx]) {
+        match.matchScript[startIdx + localIdx].aiText = txt;
+      }
+    }
+  });
+  return model;
+}
+
+app.post('/partido/iniciar', (req, res) => {
+  try {
+    const { team1, team2 } = req.body || {};
+    if (!team1?.players?.length || !team2?.players?.length) {
+      return res.status(400).json({ error: 'Debes enviar team1 y team2 con 11 titulares.' });
+    }
+
+    const name1 = team1.name || 'Local';
+    const name2 = team2.name || 'Visitante';
+    const tac1 = normalizeTactics(team1.tactics);
+    const tac2 = normalizeTactics(team2.tactics);
+
+    const playersById = {};
+    const entryMinutes1 = {};
+    const entryMinutes2 = {};
+
+    const starters1 = team1.players.slice(0, 11).map((p, idx) => ({ ...p, slotIndex: idx }));
+    const bench1 = Array.isArray(team1.bench) ? team1.bench.slice(0, 3) : [];
+    const starters2 = team2.players.slice(0, 11).map((p, idx) => ({ ...p, slotIndex: idx }));
+    const bench2 = Array.isArray(team2.bench) ? team2.bench.slice(0, 3) : [];
+
+    starters1.forEach((p) => {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name1);
+      entryMinutes1[p.id] = 0;
+    });
+    bench1.forEach((p) => {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name1);
+    });
+    starters2.forEach((p) => {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name2);
+      entryMinutes2[p.id] = 0;
+    });
+    bench2.forEach((p) => {
+      playersById[String(p.id)] = serializePlayerForNarration(p, name2);
+    });
+
+    const matchId = crypto.randomUUID();
+    const match = {
+      id: matchId,
+      minute: 0,
+      score1: 0,
+      score2: 0,
+      finished: false,
+      cursor: 0,
+      timeline: buildMatchTimeline(tac1, tac2),
+      team1: {
+        name: name1,
+        formation: team1.formation || '4-3-3',
+        tactic: team1.tactic || '',
+        tactics: tac1,
+        players: starters1,
+        bench: bench1,
+        subsLeft: Math.min(3, bench1.length || 3)
+      },
+      team2: {
+        name: name2,
+        formation: team2.formation || '4-3-3',
+        tactic: team2.tactic || '',
+        tactics: tac2,
+        players: starters2,
+        bench: bench2,
+        subsLeft: Math.min(3, bench2.length || 3)
+      },
+      sentOff1: new Set(),
+      sentOff2: new Set(),
+      yellowCards: {},
+      entryMinutes1,
+      entryMinutes2,
+      recentActors1: {},
+      recentActors2: {},
+      attacks1: 0,
+      attacks2: 0,
+      playersById,
+      matchScript: [],
+      pendingTacticalNotes: [],
+      stats: {
+        team1: {
+          name: name1,
+          goals: 0,
+          possession: 50,
+          shots: { total: 0, on: 0, off: 0 },
+          saves: 0,
+          corners: 0,
+          fouls: 0,
+          yellowCards: 0,
+          redCards: 0
+        },
+        team2: {
+          name: name2,
+          goals: 0,
+          possession: 50,
+          shots: { total: 0, on: 0, off: 0 },
+          saves: 0,
+          corners: 0,
+          fouls: 0,
+          yellowCards: 0,
+          redCards: 0
+        }
+      }
+    };
+
+    liveMatches.set(matchId, match);
+    return res.json({ matchId, state: serializeLiveState(match) });
+  } catch (error) {
+    console.error('Error en /partido/iniciar:', error);
+    return res.status(500).json({ error: error.message || 'No se pudo iniciar el partido' });
+  }
+});
+
+app.post('/partido/orden', async (req, res) => {
+  try {
+    const { matchId, teamNum, orderText } = req.body || {};
+    const match = liveMatches.get(matchId);
+    if (!match) {
+      return res.status(404).json({ error: 'Partido en vivo no encontrado (reinicia el partido).' });
+    }
+    if (match.finished) {
+      return res.status(400).json({ error: 'El partido ya ha finalizado.' });
+    }
+    const cleanOrder = String(orderText || '').trim();
+    if (!cleanOrder) {
+      return res.status(400).json({ error: 'Escribe una orden táctica o sustitución.' });
+    }
+
+    const isTeam1 = Number(teamNum) === 1;
+    const team = isTeam1 ? match.team1 : match.team2;
+    const sentOff = isTeam1 ? match.sentOff1 : match.sentOff2;
+    const entries = isTeam1 ? match.entryMinutes1 : match.entryMinutes2;
+
+    const onPitchList = team.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      pos: p.pos,
+      assignedPos: getAssignedPos(p),
+      ovr: p.ovr,
+      fatiguePct: getFatiguePct(p, match.minute, team.tactics.press, entries[p.id] || 0),
+      yellows: match.yellowCards[p.id] || 0,
+      sentOff: sentOff.has(p.id)
+    }));
+
+    const benchList = team.bench.map((p) => ({
+      id: p.id,
+      name: p.name,
+      pos: p.pos,
+      ovr: p.ovr
+    }));
+
+    const prompt = `Eres el asistente táctico de ${team.name} en el minuto ${match.minute}' (marcador ${match.score1}-${match.score2}).
+El entrenador acaba de dar esta orden en vivo: "${cleanOrder}"
+
+ESTADO ACTUAL DEL EQUIPO:
+- Formación actual: "${team.formation}" (formaciones válidas: ${JSON.stringify(Object.keys(FORMATION_ROLES))})
+- Diales actuales (0 a 1): ${JSON.stringify(team.tactics)}
+- Cambios restantes: ${team.subsLeft}
+- Jugadores en el campo: ${JSON.stringify(onPitchList)}
+- Banquillo disponible: ${JSON.stringify(benchList)}
+
+INSTRUCCIONES:
+1. Ajusta los 7 diales ("possession", "directness", "width", "crosses", "press", "defLine", "aggression") entre 0 y 1 partiendo de los actuales y aplicando la orden del entrenador.
+2. Si pide cambiar de formación, devuelve "formation" con una de las válidas; si no, pon null.
+3. SUSTITUCIONES: Si el entrenador pide sustituir, cambiar, meter o sacar a un jugador (ej.: "saca a Pelé y mete a Cristiano", "mete a X por Y"), DEBES incluir {"outId":"<id>","inId":"<id>"} en "substitutions" usando los "id" exactos de campo (no expulsados) y banquillo. Si NO pide cambios de jugadores (solo táctica o esquema como "pasa a 5-4-1", "muy defensivo"), devuelve "substitutions": [].
+4. CAMBIOS DE POSICIÓN EN EL CAMPO: Si pide intercambiar o mover de sitio a dos jugadores que YA están en el campo (ej.: "intercambia de banda a Best y Figo", "cambia de posición a X y Y"), devuelve {"idA":"<id>","idB":"<id>"} en "swaps" usando sus "id" exactos. Si no, devuelve "swaps": [].
+5. Escribe en "summary" una frase breve y clara en español resumiendo lo aplicado.
+
+Responde ÚNICAMENTE con JSON válido:
+{"tactics":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5},"formation":null,"substitutions":[],"swaps":[],"summary":"..."}`;
+
+    const { parsed, model } = await callGeminiJSON(prompt, { temperature: 0.25, maxOutputTokens: 600 });
+
+    team.tactics = normalizeTactics(parsed.tactics || team.tactics);
+    team.tactic = cleanOrder;
+
+    const findIdxByIdOrName = (list, key) => {
+      if (!key) return -1;
+      const k = String(key).trim().toLowerCase();
+      let idx = list.findIndex((p) => String(p.id).toLowerCase() === k);
+      if (idx === -1) idx = list.findIndex((p) => String(p.name).trim().toLowerCase() === k);
+      return idx;
+    };
+
+    const appliedSubs = [];
+    const reqSubs = Array.isArray(parsed.substitutions) ? parsed.substitutions : [];
+    for (const sub of reqSubs) {
+      if (team.subsLeft <= 0) break;
+      const outIdx = findIdxByIdOrName(team.players, sub?.outId);
+      const inIdx = findIdxByIdOrName(team.bench, sub?.inId);
+      if (outIdx === -1 || inIdx === -1) continue;
+      const outPlayer = team.players[outIdx];
+      if (sentOff.has(outPlayer.id)) continue;
+
+      const [inPlayer] = team.bench.splice(inIdx, 1);
+      team.players[outIdx] = {
+        ...inPlayer,
+        assignedPos: outPlayer.assignedPos || outPlayer.pos,
+        slotIndex: outPlayer.slotIndex ?? outIdx
+      };
+      entries[inPlayer.id] = match.minute;
+      team.subsLeft -= 1;
+      match.playersById[String(inPlayer.id)] = serializePlayerForNarration(team.players[outIdx], team.name);
+      appliedSubs.push({ outName: outPlayer.name, inName: inPlayer.name });
+    }
+
+    const appliedSwaps = [];
+    const reqSwaps = Array.isArray(parsed.swaps) ? parsed.swaps : [];
+    for (const sw of reqSwaps) {
+      const idxA = findIdxByIdOrName(team.players, sw?.idA);
+      const idxB = findIdxByIdOrName(team.players, sw?.idB);
+      if (idxA === -1 || idxB === -1 || idxA === idxB) continue;
+      const pA = team.players[idxA];
+      const pB = team.players[idxB];
+      const posA = pA.assignedPos || pA.pos;
+      const posB = pB.assignedPos || pB.pos;
+      const slotA = pA.slotIndex ?? idxA;
+      const slotB = pB.slotIndex ?? idxB;
+
+      team.players[idxA] = { ...pB, assignedPos: posA, slotIndex: slotA };
+      team.players[idxB] = { ...pA, assignedPos: posB, slotIndex: slotB };
+      match.playersById[String(pA.id)] = serializePlayerForNarration(team.players[idxB], team.name);
+      match.playersById[String(pB.id)] = serializePlayerForNarration(team.players[idxA], team.name);
+      appliedSwaps.push({ nameA: pA.name, nameB: pB.name });
+    }
+
+    let formationChanged = false;
+    if (typeof parsed.formation === 'string' && FORMATION_ROLES[parsed.formation] && parsed.formation !== team.formation) {
+      team.formation = parsed.formation;
+      const roles = FORMATION_ROLES[parsed.formation];
+      team.players = team.players.map((p, idx) => ({
+        ...p,
+        assignedPos: roles[idx] || p.assignedPos || p.pos,
+        slotIndex: idx
+      }));
+      formationChanged = true;
+    }
+
+    updateLivePossession(match);
+
+    const subsText = appliedSubs.length
+      ? `Cambios en ${team.name}: ${appliedSubs.map((s) => `entra ${s.inName} por ${s.outName}`).join(', ')}. `
+      : '';
+    const summaryText = String(parsed.summary || `${subsText}Ajuste táctico aplicado en ${team.name}.`).trim();
+    const fullText = subsText && !summaryText.includes(appliedSubs[0].inName) ? `${subsText}${summaryText}` : summaryText;
+
+    const tactEvent = {
+      minute: match.minute,
+      type: appliedSubs.length ? 'CAMBIO' : 'TACTICA',
+      playType: appliedSubs.length ? 'SUSTITUCION' : 'AJUSTE_TACTICO',
+      team: team.name,
+      actorId: null,
+      actorName: team.name,
+      score1: match.score1,
+      score2: match.score2,
+      text: fullText,
+      engineText: fullText,
+      aiText: fullText,
+      context: {
+        formationChanged,
+        formation: team.formation,
+        substitutions: appliedSubs
+      }
+    };
+
+    match.matchScript.push(tactEvent);
+    match.pendingTacticalNotes.push(`${team.name} (min ${match.minute}'): ${fullText}`);
+
+    return res.json({
+      applied: true,
+      event: tactEvent,
+      model,
+      state: serializeLiveState(match)
+    });
+  } catch (error) {
+    console.error('Error en /partido/orden:', error.message);
+    return res.status(502).json({ error: error.message || 'No se pudo procesar la orden táctica' });
+  }
+});
+
+app.post('/partido/jugada', async (req, res) => {
+  try {
+    const { matchId, narrateWithAi = true } = req.body || {};
+    const match = liveMatches.get(matchId);
+    if (!match) {
+      return res.status(404).json({ error: 'Partido en vivo no encontrado (reinicia el partido).' });
+    }
+    if (match.finished || match.cursor >= match.timeline.length) {
+      match.finished = true;
+      updateLivePossession(match);
+      return res.json({ finished: true, newEvents: [], state: serializeLiveState(match) });
+    }
+
+    const newEvents = simulateLiveSlot(match);
+    let narrationModel = null;
+
+    if (narrateWithAi && newEvents.length) {
+      try {
+        narrationModel = await narrateLiveEvents(match, newEvents);
+      } catch (err) {
+        console.warn('Narración en vivo falló, usando relato base:', err.message);
+      }
+    }
+
+    return res.json({
+      finished: match.finished,
+      newEvents,
+      narrationModel,
+      state: serializeLiveState(match)
+    });
+  } catch (error) {
+    console.error('Error en /partido/jugada:', error);
+    return res.status(500).json({ error: error.message || 'Error al simular la jugada' });
   }
 });
 

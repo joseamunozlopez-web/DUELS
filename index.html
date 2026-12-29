@@ -505,9 +505,69 @@
           </div>
         </div>
 
+        <!-- Cajas de Tácticas y Sustituciones en Vivo -->
+        <div id="live-tactics-panel" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Local -->
+          <div class="vintage-card p-3.5 bg-cream border-2 border-navy">
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-ink/20">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-navy inline-block border border-ink"></span>
+                <span class="font-display font-bold uppercase text-sm text-navy">Banquillo Local (Eq. 1)</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase">
+                <span id="live-form-1" class="bg-navy text-cream px-1.5 py-0.5">4-3-3</span>
+                <span id="live-subs-1" class="bg-oldgold text-ink px-1.5 py-0.5 border border-ink">Cambios: 3/3</span>
+              </div>
+            </div>
+            <textarea id="live-order-1" rows="2" placeholder="Ej: Saca a Maradona por Iniesta, sube la presión y juega por bandas..." class="w-full p-2 border-2 border-ink bg-white/90 font-serif text-xs sm:text-sm focus:outline-none focus:border-navy"></textarea>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span id="live-status-1" class="font-serif italic text-[11px] text-ink/75 truncate">Listo para dar órdenes tras cada jugada.</span>
+              <button id="btn-live-order-1" onclick="submitLiveOrder(1)" class="vintage-btn bg-navy text-cream px-3 py-1.5 text-xs font-bold shrink-0">
+                ⚡ Aplicar
+              </button>
+            </div>
+          </div>
+
+          <!-- Visitante -->
+          <div class="vintage-card p-3.5 bg-cream border-2 border-burgundy">
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-ink/20">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-burgundy inline-block border border-ink"></span>
+                <span class="font-display font-bold uppercase text-sm text-burgundy">Banquillo Visitante (Eq. 2)</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase">
+                <span id="live-form-2" class="bg-burgundy text-cream px-1.5 py-0.5">4-3-3</span>
+                <span id="live-subs-2" class="bg-oldgold text-ink px-1.5 py-0.5 border border-ink">Cambios: 3/3</span>
+              </div>
+            </div>
+            <textarea id="live-order-2" rows="2" placeholder="Ej: Cambia a 5-3-2, cierra atrás y mete a Casemiro..." class="w-full p-2 border-2 border-ink bg-white/90 font-serif text-xs sm:text-sm focus:outline-none focus:border-burgundy"></textarea>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span id="live-status-2" class="font-serif italic text-[11px] text-ink/75 truncate">Listo para dar órdenes tras cada jugada.</span>
+              <button id="btn-live-order-2" onclick="submitLiveOrder(2)" class="vintage-btn bg-burgundy text-cream px-3 py-1.5 text-xs font-bold shrink-0">
+                ⚡ Aplicar
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Campo de juego con estética de pizarra de alineación -->
         <div class="vintage-card p-3 sm:p-4 bg-cream">
-          <div id="match-pitch" class="pitch-board w-full aspect-[16/9] max-w-[960px] mx-auto overflow-hidden"></div>
+          <div class="flex flex-col lg:flex-row items-center justify-center gap-3">
+            <!-- Banquillo Local (izquierda) -->
+            <div class="w-full lg:w-24 shrink-0 flex flex-col items-center gap-2 bg-creamDark/60 border-2 border-ink/30 p-2">
+              <span class="font-display text-[10px] uppercase font-bold tracking-wider text-navy border-b border-navy/30 pb-0.5 w-full text-center">Banquillo</span>
+              <div id="match-bench-1" class="flex flex-row lg:flex-col items-center justify-center gap-3"></div>
+            </div>
+
+            <!-- Campo -->
+            <div id="match-pitch" class="pitch-board w-full flex-1 aspect-[16/9] max-w-[960px] overflow-hidden"></div>
+
+            <!-- Banquillo Visitante (derecha) -->
+            <div class="w-full lg:w-24 shrink-0 flex flex-col items-center gap-2 bg-creamDark/60 border-2 border-ink/30 p-2">
+              <span class="font-display text-[10px] uppercase font-bold tracking-wider text-burgundy border-b border-burgundy/30 pb-0.5 w-full text-center">Banquillo</span>
+              <div id="match-bench-2" class="flex flex-row lg:flex-col items-center justify-center gap-3"></div>
+            </div>
+          </div>
           <div class="mt-2 pt-1.5 border-t border-ink/25 flex justify-between items-center text-[11px] font-serif italic text-ink/75">
             <span>Fig. 1 — Disposición táctica y anotaciones de la crónica</span>
             <span class="font-display uppercase not-italic tracking-wider text-ink/60">Edición Gráfica</span>
@@ -598,10 +658,16 @@
         { role: 'DEL', x: 36, y: 18 }, { role: 'DEL', x: 64, y: 18 }
       ],
       '5-3-2': [
-        { role: 'POR', x: 50, y: 90 },
-        { role: 'LI', x: 12, y: 66 }, { role: 'DFC', x: 30, y: 76 }, { role: 'DFC', x: 50, y: 78 }, { role: 'DFC', x: 70, y: 76 }, { role: 'LD', x: 88, y: 66 },
-        { role: 'MCD', x: 32, y: 48 }, { role: 'MCO', x: 50, y: 42 }, { role: 'MCD', x: 68, y: 48 },
+        { role: 'POR', x: 50, y: 92 },
+        { role: 'LI', x: 12, y: 63 }, { role: 'DFC', x: 30, y: 71 }, { role: 'DFC', x: 50, y: 72 }, { role: 'DFC', x: 70, y: 71 }, { role: 'LD', x: 88, y: 63 },
+        { role: 'MCD', x: 32, y: 46 }, { role: 'MCO', x: 50, y: 40 }, { role: 'MCD', x: 68, y: 46 },
         { role: 'DEL', x: 36, y: 19 }, { role: 'DEL', x: 64, y: 19 }
+      ],
+      '5-4-1': [
+        { role: 'POR', x: 50, y: 92 },
+        { role: 'LI', x: 12, y: 63 }, { role: 'DFC', x: 30, y: 71 }, { role: 'DFC', x: 50, y: 72 }, { role: 'DFC', x: 70, y: 71 }, { role: 'LD', x: 88, y: 63 },
+        { role: 'EXT', x: 16, y: 42 }, { role: 'MCD', x: 38, y: 46 }, { role: 'MCO', x: 62, y: 46 }, { role: 'EXT', x: 84, y: 42 },
+        { role: 'DEL', x: 50, y: 17 }
       ]
     };
 
@@ -625,6 +691,9 @@
       formation2: '4-3-3',
       selectedSwap: null, // { team, index }
       matchData: null,
+      liveMatchId: null,
+      liveFinished: false,
+      liveBusy: false,
       eventIndex: -1,
       showFinalStats: false,
       autoPlayTimer: null,
@@ -921,7 +990,7 @@
       const all = getPlayers();
       if (!all.length) return showToast('No se cargó players.js.', 'error');
 
-      const neededSlots = ['POR', 'DFC', 'DFC', 'LD', 'LI', 'MCD', 'MCO', 'EXT', 'EXT', 'DEL', 'MCO', 'DFC', 'DEL'];
+      const neededSlots = ['POR', 'DFC', 'DFC', 'LD', 'LI', 'MCD', 'MCO', 'EXT', 'EXT', 'DEL', 'MCO', 'DFC', 'MCD', 'DEL'];
 
       let loops = 0;
       while ((state.team1.length < MAX_SQUAD || state.team2.length < MAX_SQUAD) && loops < 200) {
@@ -932,7 +1001,12 @@
           if (team.length >= MAX_SQUAD) return;
 
           const remainingSpots = MAX_SQUAD - team.length;
-          const reserveMin = (remainingSpots - 1) * 50000;
+          const cheapestAvailable = all
+            .filter(p => !isDrafted(p.id))
+            .map(p => p.price || 0)
+            .sort((a, b) => a - b)
+            .slice(0, Math.max(0, remainingSpots - 1));
+          const reserveMin = cheapestAvailable.reduce((sum, pr) => sum + pr, 0);
           const maxSpend = Math.max(0, state[budgetKey] - reserveMin);
 
           // Determinar posición deseada
@@ -1245,19 +1319,21 @@
         const payload = {
           team1: {
             players: formatLineup(state.team1, state.formation1),
+            bench: state.team1.slice(11, 14),
             formation: state.formation1,
             tactic: tactic1,
             ...(tacticsObj1 ? { tactics: tacticsObj1 } : {})
           },
           team2: {
             players: formatLineup(state.team2, state.formation2),
+            bench: state.team2.slice(11, 14),
             formation: state.formation2,
             tactic: tactic2,
             ...(tacticsObj2 ? { tactics: tacticsObj2 } : {})
           }
         };
 
-        const response = await fetch('http://localhost:3000/simular', {
+        const response = await fetch('http://localhost:3000/partido/iniciar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1268,37 +1344,20 @@
         }
 
         const data = await response.json();
-        (data.matchScript || []).forEach(ev => {
-          ev.engineText = ev.text || '';
-        });
-
+        state.liveMatchId = data.matchId;
+        state.liveFinished = false;
+        state.liveBusy = false;
         state.narrationMode = 'ai';
         state.narrationModel = null;
-
-        btn.innerHTML = '<span>🎙️</span> REDACTANDO CRÓNICA CON IA...';
-        try {
-          showToast('Redactando narración emocionante con Gemini IA...', 'info');
-          const narrRes = await narrateMatchWithGemini(data);
-          if (narrRes.appliedCount > 0) {
-            state.narrationModel = narrRes.model;
-          } else {
-            state.narrationMode = 'base';
-          }
-        } catch (e) {
-          console.error('Fallo al narrar partido con Gemini:', e);
-          state.narrationMode = 'base';
-          const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
-          showToast(`No se pudo narrar con Gemini${reason}; mostrando relato base del motor.`, 'info');
-        }
-
-        state.matchData = data;
         state.eventIndex = -1;
         state.showFinalStats = false;
+        syncLiveState(data.state);
+
         goToPhase(4);
-        showToast('¡El árbitro da inicio al encuentro!', 'gold');
+        showToast('¡El árbitro da inicio al encuentro! Da órdenes en vivo tras cada jugada.', 'gold');
       } catch (err) {
         console.error(err);
-        showToast('Error al conectar con http://localhost:3000/simular. Comprueba que server.js esté en marcha.', 'error');
+        showToast('Error al conectar con http://localhost:3000/partido/iniciar. Comprueba que server.js esté en marcha.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>';
@@ -1468,6 +1527,42 @@
       });
 
       pitch.innerHTML = html;
+
+      // Renderizar banquillos a ambos lados con el mismo formato de ficha
+      [1, 2].forEach(num => {
+        const benchEl = document.getElementById(`match-bench-${num}`);
+        if (!benchEl) return;
+        const subs = (num === 1 ? state.team1 : state.team2).slice(11);
+        const colorBg = num === 1 ? 'bg-navy' : 'bg-burgundy';
+
+        if (!subs.length) {
+          benchEl.innerHTML = `<span class="font-serif italic text-[10px] text-ink/60">Sin sup.</span>`;
+          return;
+        }
+
+        benchEl.innerHTML = subs.map(p => {
+          const isActor = actorId && String(p.id) === actorId;
+          const m = playerMarks.get(String(p.id));
+          const isSentOff = (m?.reds || 0) > 0;
+          const borderCls = isSentOff ? 'border-red-600' : (isActor ? 'border-oldgold' : 'border-cream');
+          const nameCls = isSentOff ? 'text-red-300' : (isActor ? 'text-oldgold' : 'text-cream');
+
+          return `
+            <div class="flex flex-col items-center">
+              <div class="relative">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${borderCls} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612] ${isSentOff ? 'opacity-55' : ''}">
+                  <span class="font-display font-bold text-[11px] leading-none">${p.ovr}</span>
+                  <span class="font-display text-[9px] text-oldgold leading-none">${p.pos}</span>
+                </div>
+                ${renderPlayerMarksHtml(m)}
+              </div>
+              <div class="mt-0.5 bg-ink/90 ${nameCls} font-display text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+                ${escapeHtml(shortName(p.name))}
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
     }
 
     function eventBadge(type) {
@@ -1475,8 +1570,11 @@
         case 'GOL': return { cls: 'bg-burgundy text-cream border-oldgold', icon: '⚽', label: '¡GOL!' };
         case 'PARADON': return { cls: 'bg-navy text-cream border-ink', icon: '🧤', label: 'PARADÓN' };
         case 'OCASION': return { cls: 'bg-creamDark text-ink border-ink', icon: '⚡', label: 'OCASIÓN' };
+        case 'PENALTI': return { cls: 'bg-oldgold text-ink border-burgundy', icon: '🎯', label: 'PENALTI' };
         case 'AMARILLA': return { cls: 'bg-oldgold text-ink border-ink', icon: '🟨', label: 'AMARILLA' };
         case 'ROJA': return { cls: 'bg-burgundy text-cream border-ink', icon: '🟥', label: 'ROJA' };
+        case 'CAMBIO': return { cls: 'bg-navy text-oldgold border-ink', icon: '🔄', label: 'CAMBIO' };
+        case 'TACTICA': return { cls: 'bg-ink text-oldgold border-ink', icon: '📋', label: 'TÁCTICA' };
         default: return { cls: 'bg-ink text-cream border-ink', icon: '•', label: type || 'LANCE' };
       }
     }
@@ -1499,7 +1597,8 @@
         toggleBtn.textContent = state.narrationMode === 'ai' ? 'Ver base' : 'Ver IA';
       }
       if (aiBtn) {
-        aiBtn.classList.toggle('hidden', hasAi || !state.matchData);
+        const hasPlays = Boolean(state.matchData?.matchScript?.length);
+        aiBtn.classList.toggle('hidden', hasAi || !hasPlays);
       }
     }
 
@@ -1696,7 +1795,9 @@
       const statsView = document.getElementById('match-stats-view');
       const btnShowStats = document.getElementById('btn-show-stats');
       const script = state.matchData?.matchScript || [];
-      const finished = state.eventIndex >= script.length && script.length > 0;
+      const finished = state.liveMatchId
+        ? (state.liveFinished && state.eventIndex >= script.length)
+        : (state.eventIndex >= script.length && script.length > 0);
 
       if (!finished && state.showFinalStats) {
         state.showFinalStats = false;
@@ -1755,20 +1856,156 @@
       `;
     }
 
-    function nextEvent() {
+    function syncLiveState(liveState) {
+      if (!liveState) return;
+      state.liveFinished = Boolean(liveState.finished);
+      state.formation1 = liveState.team1?.formation || state.formation1;
+      state.formation2 = liveState.team2?.formation || state.formation2;
+
+      if (Array.isArray(liveState.team1?.players)) {
+        state.team1 = [...liveState.team1.players, ...(liveState.team1.bench || [])];
+      }
+      if (Array.isArray(liveState.team2?.players)) {
+        state.team2 = [...liveState.team2.players, ...(liveState.team2.bench || [])];
+      }
+
+      state.matchData = {
+        score1: liveState.score1 ?? 0,
+        score2: liveState.score2 ?? 0,
+        stats: liveState.stats,
+        playersById: liveState.playersById,
+        matchScript: liveState.matchScript || []
+      };
+
+      const f1 = document.getElementById('live-form-1');
+      const f2 = document.getElementById('live-form-2');
+      const s1 = document.getElementById('live-subs-1');
+      const s2 = document.getElementById('live-subs-2');
+      if (f1) f1.textContent = state.formation1;
+      if (f2) f2.textContent = state.formation2;
+      if (s1) s1.textContent = `Cambios: ${liveState.team1?.subsLeft ?? 0}/3`;
+      if (s2) s2.textContent = `Cambios: ${liveState.team2?.subsLeft ?? 0}/3`;
+    }
+
+    async function submitLiveOrder(teamNum) {
+      if (!state.liveMatchId) return showToast('Inicia un partido primero.', 'error');
+      if (state.liveFinished) return showToast('El partido ya ha terminado.', 'info');
+      if (state.liveBusy) return;
+
+      const input = document.getElementById(`live-order-${teamNum}`);
+      const btn = document.getElementById(`btn-live-order-${teamNum}`);
+      const statusEl = document.getElementById(`live-status-${teamNum}`);
+      const orderText = (input?.value || '').trim();
+      if (!orderText) return showToast('Escribe una orden táctica o cambio.', 'error');
+
+      stopAutoPlay();
+      state.liveBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+      if (statusEl) statusEl.textContent = 'Traduciendo orden con IA...';
+
+      try {
+        const res = await fetch('http://localhost:3000/partido/orden', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ matchId: state.liveMatchId, teamNum, orderText }),
+          signal: AbortSignal.timeout(25000)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+
+        syncLiveState(data.state);
+        state.eventIndex = Math.max(0, (state.matchData?.matchScript?.length || 1) - 1);
+        if (input) input.value = '';
+        if (statusEl) statusEl.textContent = data.event?.text || 'Orden aplicada.';
+
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+        showToast(data.event?.text || 'Orden táctica aplicada.', 'gold');
+      } catch (err) {
+        console.error(err);
+        if (statusEl) statusEl.textContent = 'Error al aplicar orden.';
+        showToast(err.message || 'No se pudo aplicar la orden.', 'error');
+      } finally {
+        state.liveBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ Aplicar'; }
+      }
+    }
+
+    async function nextEvent() {
       const script = state.matchData?.matchScript || [];
-      if (state.eventIndex < script.length) {
+
+      if (!state.liveMatchId) {
+        if (state.eventIndex < script.length) {
+          state.eventIndex++;
+          renderMatchCanvas();
+          renderMatchFeed();
+          renderMatchStats();
+          if (state.eventIndex === script.length) {
+            stopAutoPlay();
+            showToast('¡Pitido final del encuentro!', 'gold');
+          }
+        }
+        return;
+      }
+
+      // Si estamos revisando jugadas anteriores, avanzar primero por el historial ya recibido
+      if (state.eventIndex < script.length - 1) {
         state.eventIndex++;
         renderMatchCanvas();
         renderMatchFeed();
         renderMatchStats();
-        if (state.eventIndex === script.length) {
+        return;
+      }
+
+      // Si ya terminó el partido y estamos en la última jugada, mostrar pitido final
+      if (state.liveFinished) {
+        state.eventIndex = script.length;
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+        stopAutoPlay();
+        showToast('¡Pitido final del encuentro!', 'gold');
+        return;
+      }
+
+      if (state.liveBusy) return;
+      state.liveBusy = true;
+      const nextBtn = document.getElementById('btn-next');
+      if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = '⏳ Simulando...'; }
+
+      try {
+        const res = await fetch('http://localhost:3000/partido/jugada', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ matchId: state.liveMatchId, narrateWithAi: true }),
+          signal: AbortSignal.timeout(25000)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+
+        if (data.narrationModel) state.narrationModel = data.narrationModel;
+        syncLiveState(data.state);
+
+        const newLen = state.matchData?.matchScript?.length || 0;
+        if (data.newEvents && data.newEvents.length > 0) {
+          state.eventIndex = newLen - data.newEvents.length;
+        } else if (data.finished) {
+          state.eventIndex = newLen;
           stopAutoPlay();
           showToast('¡Pitido final del encuentro!', 'gold');
         }
-      } else {
+
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+      } catch (err) {
+        console.error(err);
         stopAutoPlay();
-        showToast('¡Pitido final del encuentro!', 'gold');
+        showToast(err.message || 'Error al simular la siguiente jugada.', 'error');
+      } finally {
+        state.liveBusy = false;
+        if (nextBtn) { nextBtn.disabled = false; nextBtn.textContent = 'Siguiente ▶'; }
       }
     }
 
@@ -1786,26 +2023,28 @@
         stopAutoPlay();
       } else {
         const script = state.matchData?.matchScript || [];
-        if (state.eventIndex >= script.length) {
+        const isFinished = state.liveMatchId
+          ? (state.liveFinished && state.eventIndex >= script.length)
+          : (state.eventIndex >= script.length);
+        if (isFinished && !state.liveMatchId) {
           state.eventIndex = -1;
           state.showFinalStats = false;
         }
         document.getElementById('btn-play').textContent = '⏸ Pausar';
-        state.autoPlayTimer = setInterval(() => {
-          const s = state.matchData?.matchScript || [];
-          if (state.eventIndex < s.length) {
-            nextEvent();
-          } else {
-            stopAutoPlay();
-            showToast('¡Pitido final del encuentro!', 'gold');
+        const stepLoop = async () => {
+          if (!state.autoPlayTimer) return;
+          await nextEvent();
+          if (state.autoPlayTimer) {
+            state.autoPlayTimer = setTimeout(stepLoop, 1800);
           }
-        }, 1600);
+        };
+        state.autoPlayTimer = setTimeout(stepLoop, 300);
       }
     }
 
     function stopAutoPlay() {
       if (state.autoPlayTimer) {
-        clearInterval(state.autoPlayTimer);
+        clearTimeout(state.autoPlayTimer);
         state.autoPlayTimer = null;
       }
       const btn = document.getElementById('btn-play');
@@ -1816,10 +2055,21 @@
       stopAutoPlay();
       closeHistoryModal();
       state.matchData = null;
+      state.liveMatchId = null;
+      state.liveFinished = false;
+      state.liveBusy = false;
       state.eventIndex = -1;
       state.showFinalStats = false;
       state.narrationMode = 'ai';
       state.narrationModel = null;
+      const o1 = document.getElementById('live-order-1');
+      const o2 = document.getElementById('live-order-2');
+      const st1 = document.getElementById('live-status-1');
+      const st2 = document.getElementById('live-status-2');
+      if (o1) o1.value = '';
+      if (o2) o2.value = '';
+      if (st1) st1.textContent = 'Listo para dar órdenes tras cada jugada.';
+      if (st2) st2.textContent = 'Listo para dar órdenes tras cada jugada.';
       goToPhase(1);
     }
 
