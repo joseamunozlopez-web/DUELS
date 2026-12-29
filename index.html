@@ -155,26 +155,25 @@
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="max-w-7xl mx-auto">
 
-    <!-- CABECERA ESTILO CARTEL DE ÉPOCA -->
+    <!-- CABECERA ESTILO MANCHETA DE PERIÓDICO RETRO -->
     <header class="poster-frame p-4 sm:p-6 mb-6 text-center relative overflow-hidden">
-      <div class="flex items-center justify-between text-[11px] font-display uppercase tracking-[0.2em] border-b-2 border-ink pb-2 mb-3">
-        <span>Edición Especial de Coleccionista</span>
-        <span class="hidden sm:inline text-burgundy font-bold">★ Temporada Histórica ★</span>
-        <span>Presupuesto: 3.000.000 D</span>
+      <div class="flex items-center justify-between text-[11px] font-display uppercase tracking-[0.18em] border-b-2 border-ink pb-2 mb-3">
+        <span>Edición Especial</span>
+        <span class="hidden sm:inline text-burgundy font-bold">★ Sección de Deportes ★</span>
+        <span>Ejemplar: 10 Cts.</span>
       </div>
 
-      <div class="flex flex-col items-center">
-        <div class="text-burgundy text-sm sm:text-base tracking-[0.35em] font-bold">★ ★ ★ ★ ★</div>
-        <h1 class="text-poster text-5xl sm:text-7xl uppercase leading-none text-ink mt-1">
+      <div class="flex flex-col items-center py-1">
+        <h1 class="text-poster text-6xl sm:text-8xl uppercase leading-none text-ink tracking-[0.24em] pl-[0.24em]">
           DUELS
         </h1>
-        <p class="font-display text-sm sm:text-base uppercase tracking-[0.28em] text-navy font-semibold mt-2">
-          Simulador de Fútbol Histórico por Turnos
+        <p class="font-serif italic text-sm sm:text-base text-navy mt-2">
+          Simulador de lances del balompié
         </p>
       </div>
 
       <!-- NAVEGACIÓN DE LAS 4 FASES -->
-      <nav class="mt-5 pt-4 border-t-2 border-ink grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <nav class="mt-5 pt-3 border-t-2 border-ink grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         <button id="tab-1" onclick="goToPhase(1)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-ink text-cream">
           I. Draft
         </button>
@@ -185,7 +184,7 @@
           III. Táctica
         </button>
         <button id="tab-4" onclick="goToPhase(4)" class="vintage-btn py-2.5 px-3 text-sm sm:text-base font-bold bg-creamDark text-ink">
-          IV. El Partido
+          IV. Crónica
         </button>
       </nav>
     </header>
@@ -363,11 +362,6 @@
             Define la estrategia de cada equipo con un preset rápido o con tus propias palabras.
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="font-display text-[11px] uppercase tracking-wider px-2.5 py-1 border border-ink bg-creamDark text-ink/80">
-            IA gestionada en servidor
-          </span>
-        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -437,9 +431,6 @@
         <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-ink text-oldgold px-8 py-4 text-2xl sm:text-3xl text-poster tracking-wider inline-flex items-center gap-3">
           <span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>
         </button>
-        <p class="font-serif text-xs text-ink/80 mt-2">
-          Conecta con <code>POST http://localhost:3000/simular</code>
-        </p>
       </div>
     </section>
 
@@ -471,52 +462,93 @@
         </div>
       </div>
 
-      <!-- Canvas 2D del partido -->
-      <div class="vintage-card p-3 sm:p-4 bg-ink/95">
-        <div class="relative w-full max-w-[960px] mx-auto">
-          <canvas id="match-canvas" width="960" height="540" class="w-full h-auto block border-2 border-cream/80"></canvas>
-        </div>
-
-        <!-- Controles de reproducción -->
-        <div class="mt-4 flex flex-wrap justify-center items-center gap-2 sm:gap-3">
-          <button id="btn-prev" onclick="prevEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">◀ Anterior</button>
-          <button id="btn-play" onclick="toggleAutoPlay()" class="vintage-btn bg-oldgold text-ink px-5 py-2 text-sm font-bold min-w-[140px]">▶ Auto-play</button>
-          <button id="btn-next" onclick="nextEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">Siguiente ▶</button>
-          <button onclick="resetForNewMatch()" class="vintage-btn bg-burgundy text-cream px-4 py-2 text-sm font-bold">★ Nuevo partido</button>
-        </div>
-      </div>
-
-      <!-- Crónica Deportiva Vintage (sin spoilers) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-7 vintage-card overflow-hidden">
+      <!-- Vista en directo del partido -->
+      <div id="match-live-view" class="space-y-5">
+        <!-- Última Jugada (Protagonista) -->
+        <div class="poster-frame overflow-hidden">
           <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
-            <h3 class="font-display font-bold uppercase tracking-wider">Crónica del Encuentro</h3>
             <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-oldgold animate-pulse"></span>
+              <h3 class="font-display font-bold uppercase tracking-wider text-base sm:text-lg">Última Jugada</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
               <span id="narration-badge" class="text-xs font-display text-oldgold">★ Minuto a Minuto ★</span>
-              <button id="btn-toggle-narration" onclick="toggleNarrationSource()" class="hidden vintage-btn bg-creamDark text-ink px-2 py-0.5 text-[10px] font-bold">
+              <button id="btn-toggle-narration" onclick="toggleNarrationSource()" class="hidden vintage-btn bg-creamDark text-ink px-2.5 py-1 text-[11px] font-bold">
                 Ver base
               </button>
-              <button id="btn-narrate-ai" onclick="narrateCurrentMatch()" class="hidden vintage-btn bg-oldgold text-ink px-2 py-0.5 text-[10px] font-bold">
+              <button id="btn-narrate-ai" onclick="narrateCurrentMatch()" class="hidden vintage-btn bg-oldgold text-ink px-2.5 py-1 text-[11px] font-bold">
                 🎙️ Narrar con IA
+              </button>
+              <button onclick="openHistoryModal()" class="vintage-btn bg-cream text-ink px-2.5 py-1 text-[11px] font-bold">
+                📜 Crónica (<span id="feed-count">0</span>)
               </button>
             </div>
           </div>
-          <div id="match-feed" class="p-4 space-y-2.5 max-h-[420px] overflow-y-auto bg-cream">
-            <div class="text-center font-serif italic text-ink/70 py-8">
+          <div id="latest-play-content" class="p-5 sm:p-6 bg-cream">
+            <div class="text-center font-serif italic text-ink/70 py-4 text-base">
               Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.
             </div>
           </div>
+
+          <!-- Controles de reproducción junto a la jugada -->
+          <div class="px-4 py-3 bg-creamDark/70 border-t-2 border-ink flex flex-wrap justify-between items-center gap-2 sm:gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-prev" onclick="prevEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">◀ Anterior</button>
+              <button id="btn-play" onclick="toggleAutoPlay()" class="vintage-btn bg-oldgold text-ink px-5 py-2 text-sm font-bold min-w-[140px]">▶ Auto-play</button>
+              <button id="btn-next" onclick="nextEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">Siguiente ▶</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-show-stats" onclick="openFinalStats()" class="hidden vintage-btn bg-navy text-oldgold border-oldgold px-5 py-2 text-sm font-bold">
+                Continuar: Estadísticas ▶
+              </button>
+            </div>
+          </div>
         </div>
 
-        <!-- Tabla de Estadísticas Finales (se muestra al finalizar) -->
-        <div class="lg:col-span-5 vintage-card overflow-hidden">
-          <div class="bg-burgundy text-cream px-4 py-2.5 border-b-2 border-ink flex justify-between items-center">
-            <h3 class="font-display font-bold uppercase tracking-wider">Estadísticas Oficiales</h3>
-            <span id="stats-badge" class="text-[11px] font-display uppercase bg-oldgold text-ink px-2 py-0.5 font-bold">En juego</span>
+        <!-- Campo de juego con estética de pizarra de alineación -->
+        <div class="vintage-card p-3 sm:p-4 bg-cream">
+          <div id="match-pitch" class="pitch-board w-full aspect-[16/9] max-w-[960px] mx-auto overflow-hidden"></div>
+          <div class="mt-2 pt-1.5 border-t border-ink/25 flex justify-between items-center text-[11px] font-serif italic text-ink/75">
+            <span>Fig. 1 — Disposición táctica y anotaciones de la crónica</span>
+            <span class="font-display uppercase not-italic tracking-wider text-ink/60">Edición Gráfica</span>
           </div>
-          <div id="match-stats-panel" class="p-4 bg-cream">
-            <div class="text-center font-serif italic text-ink/70 py-8 text-sm">
-              Las estadísticas oficiales se publicarán al sonar el pitido final.
+        </div>
+      </div>
+
+      <!-- Vista de Estadísticas Oficiales (se muestra al finalizar tras pulsar Continuar) -->
+      <div id="match-stats-view" class="hidden space-y-4">
+        <div class="poster-frame overflow-hidden">
+          <div class="bg-burgundy text-cream px-4 py-3 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="font-display font-bold uppercase tracking-wider text-lg">Estadísticas Oficiales</h3>
+              <span id="stats-badge" class="text-[11px] font-display uppercase bg-oldgold text-ink px-2 py-0.5 font-bold">FINAL</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openHistoryModal()" class="vintage-btn bg-cream text-ink px-3 py-1 text-xs font-bold">
+                📜 Ver crónica completa
+              </button>
+              <button onclick="closeFinalStats()" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
+                ◀ Volver al campo
+              </button>
+              <button onclick="resetForNewMatch()" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
+                ★ Nuevo partido
+              </button>
+            </div>
+          </div>
+          <div id="match-stats-panel" class="p-5 bg-cream"></div>
+        </div>
+      </div>
+
+      <!-- Modal Histórico de Jugadas Narradas -->
+      <div id="match-history-modal" onclick="if (event.target === this) closeHistoryModal()" class="hidden fixed inset-0 z-50 bg-ink/75 flex items-center justify-center p-4">
+        <div class="poster-frame w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden bg-cream">
+          <div class="bg-ink text-cream px-4 py-3 border-b-2 border-ink flex justify-between items-center">
+            <h3 class="font-display font-bold uppercase tracking-wider text-base sm:text-lg">Crónica Completa del Encuentro</h3>
+            <button onclick="closeHistoryModal()" class="vintage-btn bg-burgundy text-cream px-3 py-1 text-xs font-bold">✕ Cerrar</button>
+          </div>
+          <div id="match-feed" class="p-4 space-y-2.5 overflow-y-auto bg-cream">
+            <div class="text-center font-serif italic text-ink/70 py-8">
+              Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.
             </div>
           </div>
         </div>
@@ -594,6 +626,7 @@
       selectedSwap: null, // { team, index }
       matchData: null,
       eventIndex: -1,
+      showFinalStats: false,
       autoPlayTimer: null,
       narrationMode: 'ai',
       narrationModel: null
@@ -1260,6 +1293,7 @@
 
         state.matchData = data;
         state.eventIndex = -1;
+        state.showFinalStats = false;
         goToPhase(4);
         showToast('¡El árbitro da inicio al encuentro!', 'gold');
       } catch (err) {
@@ -1295,131 +1329,145 @@
       });
     }
 
-    function renderMatchCanvas() {
-      const canvas = document.getElementById('match-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const W = canvas.width;
-      const H = canvas.height;
+    function collectPlayerMarks(script, upToIndex) {
+      const marks = new Map();
+      const ensure = (id) => {
+        const key = String(id);
+        if (!marks.has(key)) marks.set(key, { goals: 0, assists: 0, yellows: 0, reds: 0 });
+        return marks.get(key);
+      };
 
-      // Césped verde oliva vintage con franjas
-      const stripeCount = 12;
-      const sw = W / stripeCount;
-      for (let i = 0; i < stripeCount; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#4B5E3C' : '#435535';
-        ctx.fillRect(i * sw, 0, sw, H);
+      for (let i = 0; i <= upToIndex && i < script.length; i++) {
+        const ev = script[i];
+        if (!ev) continue;
+        if (ev.type === 'GOL') {
+          if (ev.actorId != null) ensure(ev.actorId).goals++;
+          if (ev.assistId != null) ensure(ev.assistId).assists++;
+        } else if (ev.type === 'AMARILLA' && ev.actorId != null) {
+          ensure(ev.actorId).yellows++;
+        } else if (ev.type === 'ROJA' && ev.actorId != null) {
+          ensure(ev.actorId).reds++;
+        }
+      }
+      return marks;
+    }
+
+    function renderHorizontalPitchLines() {
+      return `
+        <svg viewBox="0 0 960 540" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
+          <rect x="28" y="28" width="904" height="484" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <line x1="480" y1="28" x2="480" y2="512" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <circle cx="480" cy="270" r="68" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <circle cx="480" cy="270" r="4.5" fill="rgba(239,229,198,0.75)"/>
+          <rect x="28" y="150" width="128" height="240" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <rect x="28" y="212" width="48" height="116" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <rect x="804" y="150" width="128" height="240" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+          <rect x="884" y="212" width="48" height="116" fill="none" stroke="rgba(239,229,198,0.65)" stroke-width="2.5"/>
+        </svg>
+      `;
+    }
+
+    function renderPlayerMarksHtml(m) {
+      if (!m) return '';
+      let html = '';
+
+      // Goles (arriba derecha)
+      if (m.goals > 0) {
+        html += `
+          <div class="absolute -top-1.5 -right-2 flex items-center gap-0.5 pointer-events-none">
+            <svg viewBox="0 0 20 20" class="w-4 h-4 drop-shadow-[1px_1px_0_#1A1612]">
+              <circle cx="10" cy="10" r="8.5" fill="#EFE5C6" stroke="#1A1612" stroke-width="2"/>
+              <circle cx="10" cy="10" r="2.6" fill="#1A1612"/>
+              <circle cx="6" cy="7" r="1.4" fill="#1A1612"/>
+              <circle cx="14" cy="7" r="1.4" fill="#1A1612"/>
+              <circle cx="10" cy="14.5" r="1.4" fill="#1A1612"/>
+            </svg>
+            ${m.goals > 1 ? `<span class="bg-ink text-cream font-display text-[9px] font-bold px-1 leading-tight">×${m.goals}</span>` : ''}
+          </div>
+        `;
       }
 
-      // Viñeteado suave
-      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.65);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(26,22,18,0.38)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      // Asistencias (abajo derecha)
+      if (m.assists > 0) {
+        html += `
+          <div class="absolute -bottom-1 -right-2 flex items-center gap-0.5 pointer-events-none">
+            <svg viewBox="0 0 20 20" class="w-4 h-4 drop-shadow-[1px_1px_0_#1A1612]">
+              <path d="M4 5 H9 L10 9 L16 10.5 L17 14 H4 Z" fill="#D4AF37" stroke="#1A1612" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            ${m.assists > 1 ? `<span class="bg-ink text-cream font-display text-[9px] font-bold px-1 leading-tight">×${m.assists}</span>` : ''}
+          </div>
+        `;
+      }
 
-      // Líneas crema de época
-      ctx.strokeStyle = 'rgba(239, 229, 198, 0.85)';
-      ctx.lineWidth = 3;
-      const pad = 28;
-      ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+      // Tarjetas (arriba izquierda)
+      if (m.yellows > 0 || m.reds > 0) {
+        html += `<div class="absolute -top-1.5 -left-2 flex items-center gap-0.5 pointer-events-none">`;
+        if (m.yellows > 0) {
+          html += `<span class="inline-block w-2.5 h-3.5 bg-yellow-400 border border-ink -rotate-12 shadow-[1px_1px_0_#1A1612]"></span>`;
+          if (m.yellows > 1) html += `<span class="bg-ink text-cream font-display text-[9px] font-bold px-1 leading-tight">×${m.yellows}</span>`;
+        }
+        if (m.reds > 0) {
+          html += `<span class="inline-block w-2.5 h-3.5 bg-red-700 border border-ink -rotate-12 shadow-[1px_1px_0_#1A1612]"></span>`;
+        }
+        html += `</div>`;
+      }
 
-      // Línea central
-      ctx.beginPath();
-      ctx.moveTo(W / 2, pad);
-      ctx.lineTo(W / 2, H - pad);
-      ctx.stroke();
+      return html;
+    }
 
-      // Círculo central
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, 68, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(239,229,198,0.9)';
-      ctx.fill();
+    function renderMatchCanvas() {
+      const pitch = document.getElementById('match-pitch');
+      if (!pitch) return;
 
-      // Áreas
-      ctx.strokeRect(pad, H / 2 - 120, 128, 240);
-      ctx.strokeRect(pad, H / 2 - 58, 48, 116);
-      ctx.strokeRect(W - pad - 128, H / 2 - 120, 128, 240);
-      ctx.strokeRect(W - pad - 48, H / 2 - 58, 48, 116);
-
-      // Evento actual
+      // Evento actual y marcas acumuladas hasta este minuto
       const script = state.matchData?.matchScript || [];
-      const ev = state.eventIndex >= 0 ? script[state.eventIndex] : null;
+      const isFinalWhistle = script.length > 0 && state.eventIndex >= script.length;
+      const ev = (!isFinalWhistle && state.eventIndex >= 0) ? script[state.eventIndex] : null;
       const actorId = ev ? String(ev.actorId) : null;
+      const playerMarks = collectPlayerMarks(script, state.eventIndex);
 
       // Actualizar marcador superior
-      document.getElementById('score-1').textContent = ev ? (ev.score1 ?? 0) : 0;
-      document.getElementById('score-2').textContent = ev ? (ev.score2 ?? 0) : 0;
-      document.getElementById('match-minute').textContent = ev ? (ev.minute ?? 0) : 0;
+      const lastEv = script.length ? script[script.length - 1] : null;
+      const s1 = isFinalWhistle ? (state.matchData?.score1 ?? lastEv?.score1 ?? 0) : (ev ? (ev.score1 ?? 0) : 0);
+      const s2 = isFinalWhistle ? (state.matchData?.score2 ?? lastEv?.score2 ?? 0) : (ev ? (ev.score2 ?? 0) : 0);
+      document.getElementById('score-1').textContent = s1;
+      document.getElementById('score-2').textContent = s2;
+      document.getElementById('match-minute').textContent = isFinalWhistle ? '90+' : (ev ? (ev.minute ?? 0) : 0);
 
-      // Dibujar los 11 de cada equipo
-      let ballPos = { x: W / 2, y: H / 2 };
+      let html = renderHorizontalPitchLines();
 
       [1, 2].forEach(num => {
         const team = (num === 1 ? state.team1 : state.team2).slice(0, 11);
         const form = num === 1 ? state.formation1 : state.formation2;
         const coords = getPitchCoordsHorizontal(num, form);
-        const fill = num === 1 ? '#1F3A52' : '#6E1F18';
+        const colorBg = num === 1 ? 'bg-navy' : 'bg-burgundy';
 
         team.forEach((p, idx) => {
           const c = coords[idx];
-          const px = (c.x / 100) * W;
-          const py = (c.y / 100) * H;
           const isActor = actorId && String(p.id) === actorId;
+          const m = playerMarks.get(String(p.id));
+          const isSentOff = (m?.reds || 0) > 0;
+          const borderCls = isSentOff ? 'border-red-600' : (isActor ? 'border-oldgold' : 'border-cream');
+          const nameCls = isSentOff ? 'text-red-300' : (isActor ? 'text-oldgold' : 'text-cream');
 
-          if (isActor) {
-            ballPos = { x: px + (num === 1 ? 22 : -22), y: py + 12 };
-            // Anillo dorado del protagonista
-            ctx.beginPath();
-            ctx.arc(px, py, 27, 0, Math.PI * 2);
-            ctx.strokeStyle = '#D4AF37';
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(212, 175, 55, 0.28)';
-            ctx.fill();
-          }
-
-          // Ficha del jugador
-          ctx.beginPath();
-          ctx.arc(px, py, 19, 0, Math.PI * 2);
-          ctx.fillStyle = fill;
-          ctx.fill();
-          ctx.lineWidth = isActor ? 3 : 2;
-          ctx.strokeStyle = isActor ? '#D4AF37' : '#EFE5C6';
-          ctx.stroke();
-
-          // Posición dentro de la ficha
-          ctx.fillStyle = '#EFE5C6';
-          ctx.font = 'bold 11px Oswald, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(c.role, px, py);
-
-          // Etiqueta con apellido debajo
-          const label = shortName(p.name).toUpperCase();
-          ctx.font = 'bold 11px Oswald, sans-serif';
-          const tw = ctx.measureText(label).width;
-          ctx.fillStyle = 'rgba(26, 22, 18, 0.88)';
-          ctx.fillRect(px - tw / 2 - 5, py + 22, tw + 10, 16);
-          ctx.fillStyle = isActor ? '#D4AF37' : '#EFE5C6';
-          ctx.fillText(label, px, py + 30);
+          html += `
+            <div style="left:${c.x}%; top:${c.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10">
+              <div class="relative">
+                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${borderCls} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612] ${isSentOff ? 'opacity-55' : ''}">
+                  <span class="font-display font-bold text-[11px] leading-none">${p.ovr}</span>
+                  <span class="font-display text-[9px] text-oldgold leading-none">${c.role}</span>
+                </div>
+                ${renderPlayerMarksHtml(m)}
+              </div>
+              <div class="mt-0.5 bg-ink/90 ${nameCls} font-display text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+                ${escapeHtml(shortName(p.name))}
+              </div>
+            </div>
+          `;
         });
       });
 
-      // Dibujar balón clásico
-      ctx.beginPath();
-      ctx.arc(ballPos.x, ballPos.y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = '#EFE5C6';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#1A1612';
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(ballPos.x - 2, ballPos.y - 2, 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#1A1612';
-      ctx.fill();
+      pitch.innerHTML = html;
     }
 
     function eventBadge(type) {
@@ -1455,8 +1503,130 @@
       }
     }
 
+    function buildFinalSummaryText() {
+      const script = state.matchData?.matchScript || [];
+      const lastEv = script.length ? script[script.length - 1] : null;
+      const s1 = state.matchData?.score1 ?? lastEv?.score1 ?? 0;
+      const s2 = state.matchData?.score2 ?? lastEv?.score2 ?? 0;
+      const st = state.matchData?.stats;
+
+      let resultLine = `Empate (${s1}-${s2}) tras noventa minutos muy disputados.`;
+      if (s1 > s2) resultLine = `Victoria del Equipo 1 por ${s1}-${s2} ante el Equipo 2.`;
+      if (s2 > s1) resultLine = `Victoria visitante del Equipo 2 por ${s1}-${s2} frente al Equipo 1.`;
+
+      const goalEvents = script.filter(e => e.type === 'GOL' && e.actorName);
+      const scorersLine = goalEvents.length
+        ? ` Goleadores: ${goalEvents.map(g => `${shortName(g.actorName)} (${g.minute}')`).join(', ')}.`
+        : ' Sin goles en el marcador.';
+
+      let statsLine = '';
+      if (st?.team1 && st?.team2) {
+        const p1 = st.team1.possession ?? 50;
+        const p2 = st.team2.possession ?? 50;
+        const sh1 = st.team1.shots?.total ?? 0;
+        const sh2 = st.team2.shots?.total ?? 0;
+        statsLine = ` Posesión: ${p1}% - ${p2}%. Remates totales: ${sh1} frente a ${sh2}.`;
+      }
+
+      return `${resultLine}${scorersLine}${statsLine}`;
+    }
+
+    function renderLatestPlay() {
+      const box = document.getElementById('latest-play-content');
+      const countEl = document.getElementById('feed-count');
+      const script = state.matchData?.matchScript || [];
+      const isFinalWhistle = script.length > 0 && state.eventIndex >= script.length;
+
+      if (countEl) {
+        countEl.textContent = state.eventIndex >= 0 ? String(Math.min(state.eventIndex + 1, script.length)) : '0';
+      }
+      if (!box) return;
+
+      if (isFinalWhistle) {
+        const lastEv = script[script.length - 1];
+        const s1 = state.matchData?.score1 ?? lastEv?.score1 ?? 0;
+        const s2 = state.matchData?.score2 ?? lastEv?.score2 ?? 0;
+        const summary = buildFinalSummaryText();
+        box.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b-2 border-ink/25">
+              <div class="flex items-center gap-2.5">
+                <span class="font-display font-bold text-2xl sm:text-3xl text-burgundy leading-none">90+'</span>
+                <span class="inline-flex items-center gap-1.5 border-2 border-ink bg-oldgold text-ink px-3 py-0.5 font-display text-xs sm:text-sm font-bold uppercase">
+                  🏁 Final del partido
+                </span>
+              </div>
+              <span class="font-display text-sm font-bold uppercase bg-ink text-cream px-2.5 py-0.5">
+                ${s1} - ${s2}
+              </span>
+            </div>
+            <p class="font-serif text-base sm:text-xl text-ink leading-relaxed first-letter:text-3xl first-letter:font-bold first-letter:text-burgundy first-letter:mr-0.5">
+              ${escapeHtml(summary)}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.eventIndex < 0 || !script[state.eventIndex]) {
+        box.innerHTML = `
+          <div class="text-center font-serif italic text-ink/70 py-4 text-base sm:text-lg">
+            Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.
+          </div>
+        `;
+        return;
+      }
+
+      const ev = script[state.eventIndex];
+      const b = eventBadge(ev.type);
+      const textToShow = (state.narrationMode === 'ai' && ev.aiText)
+        ? ev.aiText
+        : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
+
+      box.innerHTML = `
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b-2 border-ink/25">
+            <div class="flex items-center gap-2.5">
+              <span class="font-display font-bold text-2xl sm:text-3xl text-burgundy leading-none">${ev.minute}'</span>
+              <span class="inline-flex items-center gap-1.5 border-2 px-3 py-0.5 font-display text-xs sm:text-sm font-bold uppercase ${b.cls}">
+                ${b.icon} ${b.label}
+              </span>
+            </div>
+            <span class="font-display text-sm font-bold uppercase bg-ink text-cream px-2.5 py-0.5">
+              ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
+            </span>
+          </div>
+          <p class="font-serif text-base sm:text-xl text-ink leading-relaxed first-letter:text-3xl first-letter:font-bold first-letter:text-burgundy first-letter:mr-0.5">
+            ${escapeHtml(textToShow)}
+          </p>
+          ${ev.assistName ? `<div class="font-display text-xs sm:text-sm uppercase text-navy font-bold mt-2.5 pt-2 border-t border-ink/15">★ Asistencia: ${escapeHtml(ev.assistName)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function openHistoryModal() {
+      const modal = document.getElementById('match-history-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('match-history-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openFinalStats() {
+      state.showFinalStats = true;
+      renderMatchStats();
+    }
+
+    function closeFinalStats() {
+      state.showFinalStats = false;
+      renderMatchStats();
+    }
+
     function renderMatchFeed() {
       updateNarrationHeader();
+      renderLatestPlay();
       const feed = document.getElementById('match-feed');
       const script = state.matchData?.matchScript || [];
 
@@ -1465,10 +1635,33 @@
         return;
       }
 
-      const visible = script.slice(0, state.eventIndex + 1).reverse();
-      feed.innerHTML = visible.map((ev, i) => {
+      const isFinalWhistle = script.length > 0 && state.eventIndex >= script.length;
+      const visible = script.slice(0, Math.min(state.eventIndex + 1, script.length)).reverse();
+      let html = '';
+
+      if (isFinalWhistle) {
+        const lastEv = script[script.length - 1];
+        const s1 = state.matchData?.score1 ?? lastEv?.score1 ?? 0;
+        const s2 = state.matchData?.score2 ?? lastEv?.score2 ?? 0;
+        html += `
+          <div class="border-2 border-burgundy bg-white shadow-[3px_3px_0_#1A1612] p-3">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-sm text-burgundy">90+'</span>
+                <span class="inline-flex items-center gap-1 border border-ink bg-oldgold text-ink px-2 py-0.5 font-display text-[11px] font-bold uppercase">
+                  🏁 Final del partido
+                </span>
+              </div>
+              <span class="font-display text-xs font-bold uppercase text-ink/70">${s1} - ${s2}</span>
+            </div>
+            <p class="font-serif text-sm text-ink leading-snug">${escapeHtml(buildFinalSummaryText())}</p>
+          </div>
+        `;
+      }
+
+      html += visible.map((ev, i) => {
         const b = eventBadge(ev.type);
-        const isLatest = i === 0;
+        const isLatest = !isFinalWhistle && i === 0;
         const textToShow = (state.narrationMode === 'ai' && ev.aiText)
           ? ev.aiText
           : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
@@ -1492,21 +1685,39 @@
           </div>
         `;
       }).join('');
+
+      feed.innerHTML = html;
     }
 
     function renderMatchStats() {
       const panel = document.getElementById('match-stats-panel');
       const badge = document.getElementById('stats-badge');
+      const liveView = document.getElementById('match-live-view');
+      const statsView = document.getElementById('match-stats-view');
+      const btnShowStats = document.getElementById('btn-show-stats');
       const script = state.matchData?.matchScript || [];
-      const finished = state.eventIndex >= script.length - 1 && script.length > 0;
+      const finished = state.eventIndex >= script.length && script.length > 0;
+
+      if (!finished && state.showFinalStats) {
+        state.showFinalStats = false;
+      }
+
+      if (btnShowStats) {
+        btnShowStats.classList.toggle('hidden', !finished || state.showFinalStats);
+      }
+      if (liveView) {
+        liveView.classList.toggle('hidden', finished && state.showFinalStats);
+      }
+      if (statsView) {
+        statsView.classList.toggle('hidden', !(finished && state.showFinalStats));
+      }
 
       if (!finished) {
-        badge.textContent = 'En juego';
-        panel.innerHTML = `<div class="text-center font-serif italic text-ink/70 py-8 text-sm">Las estadísticas oficiales se publicarán al sonar el pitido final (${state.eventIndex + 1}/${script.length}).</div>`;
+        if (badge) badge.textContent = 'En juego';
         return;
       }
 
-      badge.textContent = 'FINAL';
+      if (badge) badge.textContent = 'FINAL';
       const st = state.matchData?.stats;
       if (!st || !st.team1 || !st.team2) {
         panel.innerHTML = `<div class="text-center font-serif italic text-ink/70 py-6 text-sm">Partido finalizado. No se recibieron estadísticas detalladas.</div>`;
@@ -1527,14 +1738,14 @@
       ];
 
       panel.innerHTML = `
-        <div class="grid grid-cols-3 text-center font-display text-xs uppercase font-bold border-b-2 border-ink pb-1.5 mb-2">
+        <div class="grid grid-cols-3 text-center font-display text-xs uppercase font-bold border-b-2 border-ink pb-2 mb-2">
           <span class="text-navy">Local</span>
           <span>Estadística</span>
           <span class="text-burgundy">Visitante</span>
         </div>
         <div class="space-y-1.5">
           ${rows.map(r => `
-            <div class="grid grid-cols-3 text-center items-center py-1 border-b border-ink/20 font-display text-sm">
+            <div class="grid grid-cols-3 text-center items-center py-1.5 border-b border-ink/20 font-display text-base">
               <strong class="text-navy">${r.v1}</strong>
               <span class="text-xs uppercase text-ink/80">${r.label}</span>
               <strong class="text-burgundy">${r.v2}</strong>
@@ -1546,11 +1757,15 @@
 
     function nextEvent() {
       const script = state.matchData?.matchScript || [];
-      if (state.eventIndex < script.length - 1) {
+      if (state.eventIndex < script.length) {
         state.eventIndex++;
         renderMatchCanvas();
         renderMatchFeed();
         renderMatchStats();
+        if (state.eventIndex === script.length) {
+          stopAutoPlay();
+          showToast('¡Pitido final del encuentro!', 'gold');
+        }
       } else {
         stopAutoPlay();
         showToast('¡Pitido final del encuentro!', 'gold');
@@ -1571,13 +1786,14 @@
         stopAutoPlay();
       } else {
         const script = state.matchData?.matchScript || [];
-        if (state.eventIndex >= script.length - 1) {
+        if (state.eventIndex >= script.length) {
           state.eventIndex = -1;
+          state.showFinalStats = false;
         }
         document.getElementById('btn-play').textContent = '⏸ Pausar';
         state.autoPlayTimer = setInterval(() => {
           const s = state.matchData?.matchScript || [];
-          if (state.eventIndex < s.length - 1) {
+          if (state.eventIndex < s.length) {
             nextEvent();
           } else {
             stopAutoPlay();
@@ -1598,8 +1814,10 @@
 
     function resetForNewMatch() {
       stopAutoPlay();
+      closeHistoryModal();
       state.matchData = null;
       state.eventIndex = -1;
+      state.showFinalStats = false;
       state.narrationMode = 'ai';
       state.narrationModel = null;
       goToPhase(1);
