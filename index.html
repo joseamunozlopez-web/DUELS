@@ -193,18 +193,6 @@
     <!-- FASE 1: DRAFT POR TURNOS                   -->
     <!-- ========================================== -->
     <section id="phase-1" class="space-y-5">
-      <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Álbum fútbol - Historia y técnica</h2>
-          <p class="font-serif text-xs text-ink/80">
-            Alterna turnos para fichar 11 titulares y 3 suplentes dentro del presupuesto.
-          </p>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="goToPhase(2)" class="vintage-btn bg-burgundy text-cream px-4 py-1.5 text-sm font-bold">Ir a Alineación ▶</button>
-        </div>
-      </div>
-
       <!-- Barra superior de estado del draft -->
       <div class="vintage-card p-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
@@ -257,6 +245,13 @@
 
         <!-- Mercado de Jugadores Históricos -->
         <div class="xl:col-span-6 vintage-card overflow-hidden">
+          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-display font-bold uppercase tracking-wider text-lg">Álbum de Fichajes Históricos</h3>
+            <button onclick="goToPhase(2)" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
+              Ir a Alineación ▶
+            </button>
+          </div>
+
           <!-- Buscador y filtros por posición -->
           <div class="p-3 bg-creamDark border-b-2 border-ink space-y-2.5">
             <input id="player-search" type="text" oninput="renderMarket()" placeholder="Buscar jugador por nombre, país o época..." class="w-full px-3 py-1.5 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" />
@@ -286,7 +281,7 @@
     <section id="phase-2" class="hidden space-y-5">
       <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Alineación</h2>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra de Alineación</h2>
           <p class="font-serif text-xs text-ink/80">
             Haz clic en dos jugadores del mismo equipo (titulares o suplentes) para intercambiarlos de posición.
           </p>
@@ -362,7 +357,7 @@
     <section id="phase-3" class="hidden space-y-5">
       <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra</h2>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra Táctica de los Místers</h2>
           <p class="font-serif text-xs text-ink/80">
             Define la estrategia de cada equipo con un preset rápido o con tus propias palabras.
           </p>
@@ -614,30 +609,6 @@
           <div id="match-feed" class="p-4 space-y-2.5 overflow-y-auto bg-cream">
             <div class="text-center font-serif italic text-ink/70 py-8">
               Pulsa «Siguiente» o «Auto-play» para comenzar el relato del partido.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Modal Viñeta Ilustrada Vintage -->
-      <div id="vignette-modal" onclick="if (event.target === this) closeVignetteModal()" class="hidden fixed inset-0 z-[60] bg-ink/80 flex items-center justify-center p-4">
-        <div class="poster-frame w-full max-w-2xl overflow-hidden bg-cream">
-          <div class="bg-ink text-cream px-4 py-3 border-b-2 border-ink flex justify-between items-center gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="vignette-minute" class="font-display font-bold text-oldgold text-lg shrink-0">0'</span>
-              <span id="vignette-badge" class="inline-flex items-center gap-1 border border-oldgold bg-burgundy text-cream px-2 py-0.5 font-display text-xs font-bold uppercase shrink-0">⚽ ¡GOL!</span>
-              <span id="vignette-score" class="font-display text-xs uppercase text-cream/80 truncate">0 - 0</span>
-            </div>
-            <button onclick="closeVignetteModal()" class="vintage-btn bg-burgundy text-cream px-3 py-1 text-xs font-bold shrink-0">✕ Cerrar</button>
-          </div>
-          <div class="p-4 sm:p-5 bg-cream space-y-3">
-            <div id="vignette-stage" class="border-4 border-ink bg-creamDark/60 shadow-[4px_4px_0_#1A1612] aspect-video flex items-center justify-center overflow-hidden relative">
-              <div class="text-center p-6 font-serif italic text-ink/80">Preparando viñeta...</div>
-            </div>
-            <p id="vignette-caption" class="font-serif text-sm sm:text-base text-ink leading-relaxed border-l-4 border-burgundy pl-3"></p>
-            <div class="flex items-center justify-between text-[11px] font-display uppercase text-ink/65">
-              <span>Ilustración vintage generada por Gemini</span>
-              <span id="vignette-model"></span>
             </div>
           </div>
         </div>
@@ -1710,9 +1681,6 @@
       const textToShow = (state.narrationMode === 'ai' && ev.aiText)
         ? ev.aiText
         : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
-      const vignetteBtn = canShowVignette(ev)
-        ? `<button onclick="openPlayVignette(${state.eventIndex})" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5">🎨 ${ev.vignetteDataUrl ? 'Ver viñeta' : 'Generar viñeta'}</button>`
-        : '';
 
       box.innerHTML = `
         <div>
@@ -1723,12 +1691,9 @@
                 ${b.icon} ${b.label}
               </span>
             </div>
-            <div class="flex items-center gap-2">
-              ${vignetteBtn}
-              <span class="font-display text-sm font-bold uppercase bg-ink text-cream px-2.5 py-0.5">
-                ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
-              </span>
-            </div>
+            <span class="font-display text-sm font-bold uppercase bg-ink text-cream px-2.5 py-0.5">
+              ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
+            </span>
           </div>
           <p class="font-serif text-base sm:text-xl text-ink leading-relaxed first-letter:text-3xl first-letter:font-bold first-letter:text-burgundy first-letter:mr-0.5">
             ${escapeHtml(textToShow)}
@@ -1736,98 +1701,6 @@
           ${ev.assistName ? `<div class="font-display text-xs sm:text-sm uppercase text-navy font-bold mt-2.5 pt-2 border-t border-ink/15">★ Asistencia: ${escapeHtml(ev.assistName)}</div>` : ''}
         </div>
       `;
-    }
-
-    function canShowVignette(ev) {
-      if (!ev) return false;
-      return ev.type === 'GOL' || ev.type === 'PARADON' || ev.type === 'OCASION';
-    }
-
-    function buildClientPlayersMap() {
-      const map = {};
-      if (state.matchData?.playersById) {
-        Object.assign(map, state.matchData.playersById);
-      }
-      [...(state.team1?.players || []), ...(state.team1?.bench || []), ...(state.team2?.players || []), ...(state.team2?.bench || [])]
-        .filter(Boolean)
-        .forEach((p) => { map[String(p.id)] = p; });
-      return map;
-    }
-
-    async function openPlayVignette(eventIndex) {
-      const script = state.matchData?.matchScript || [];
-      const ev = script[eventIndex];
-      if (!ev || !canShowVignette(ev)) return;
-
-      const modal = document.getElementById('vignette-modal');
-      const stage = document.getElementById('vignette-stage');
-      const minEl = document.getElementById('vignette-minute');
-      const badgeEl = document.getElementById('vignette-badge');
-      const scoreEl = document.getElementById('vignette-score');
-      const captionEl = document.getElementById('vignette-caption');
-      const modelEl = document.getElementById('vignette-model');
-
-      const b = eventBadge(ev.type);
-      const textToShow = (state.narrationMode === 'ai' && ev.aiText)
-        ? ev.aiText
-        : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
-
-      if (minEl) minEl.textContent = `${ev.minute}'`;
-      if (badgeEl) {
-        badgeEl.className = `inline-flex items-center gap-1 border px-2 py-0.5 font-display text-xs font-bold uppercase shrink-0 ${b.cls}`;
-        badgeEl.textContent = `${b.icon} ${b.label}`;
-      }
-      if (scoreEl) scoreEl.textContent = `${ev.score1 ?? 0} - ${ev.score2 ?? 0}`;
-      if (captionEl) captionEl.textContent = textToShow;
-      if (modelEl) modelEl.textContent = ev.vignetteModel || '';
-      if (modal) modal.classList.remove('hidden');
-
-      if (ev.vignetteDataUrl) {
-        stage.innerHTML = `<img src="${ev.vignetteDataUrl}" alt="Viñeta de la jugada" class="w-full h-full object-cover" />`;
-        return;
-      }
-
-      stage.innerHTML = `
-        <div class="text-center p-6 space-y-2">
-          <div class="font-display font-bold uppercase tracking-wider text-burgundy animate-pulse">🎨 Ilustrando viñeta vintage...</div>
-          <div class="font-serif italic text-xs sm:text-sm text-ink/75">Retratando a los protagonistas de la jugada con tinta y gouache</div>
-        </div>
-      `;
-
-      try {
-        const res = await fetch('http://localhost:3000/partido/vineta', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            matchId: state.liveMatchId || null,
-            eventIndex,
-            event: ev,
-            playersById: buildClientPlayersMap()
-          })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.imageDataUrl) {
-          throw new Error(data.error || 'No se pudo generar la viñeta');
-        }
-        ev.vignetteDataUrl = data.imageDataUrl;
-        ev.vignetteModel = data.model || '';
-        stage.innerHTML = `<img src="${ev.vignetteDataUrl}" alt="Viñeta de la jugada" class="w-full h-full object-cover" />`;
-        if (modelEl) modelEl.textContent = ev.vignetteModel;
-        renderMatchFeed();
-      } catch (err) {
-        stage.innerHTML = `
-          <div class="text-center p-6 space-y-2">
-            <div class="font-display font-bold uppercase text-burgundy">No se pudo generar la viñeta</div>
-            <div class="font-serif text-xs text-ink/80">${escapeHtml(err.message)}</div>
-            <button onclick="openPlayVignette(${eventIndex})" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold mt-2">Reintentar</button>
-          </div>
-        `;
-      }
-    }
-
-    function closeVignetteModal() {
-      const modal = document.getElementById('vignette-modal');
-      if (modal) modal.classList.add('hidden');
     }
 
     function openHistoryModal() {
@@ -1886,15 +1759,11 @@
       }
 
       html += visible.map((ev, i) => {
-        const origIdx = visible.length - 1 - i;
         const b = eventBadge(ev.type);
         const isLatest = !isFinalWhistle && i === 0;
         const textToShow = (state.narrationMode === 'ai' && ev.aiText)
           ? ev.aiText
           : (ev.engineText || ev.text || `${ev.actorName || ''} protagoniza la jugada.`);
-        const feedVignetteBtn = canShowVignette(ev)
-          ? `<button onclick="openPlayVignette(${origIdx})" class="vintage-btn bg-oldgold text-ink px-2 py-0.5 text-[10px] font-bold">🎨 Viñeta</button>`
-          : '';
         return `
           <div class="border-2 ${isLatest ? 'border-burgundy bg-white shadow-[3px_3px_0_#1A1612]' : 'border-ink/40 bg-cream/70'} p-3">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -1904,12 +1773,9 @@
                   ${b.icon} ${b.label}
                 </span>
               </div>
-              <div class="flex items-center gap-2">
-                ${feedVignetteBtn}
-                <span class="font-display text-xs font-bold uppercase text-ink/70">
-                  ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
-                </span>
-              </div>
+              <span class="font-display text-xs font-bold uppercase text-ink/70">
+                ${ev.score1 ?? 0} - ${ev.score2 ?? 0}
+              </span>
             </div>
             <p class="font-serif text-sm text-ink leading-snug">
               ${escapeHtml(textToShow)}
