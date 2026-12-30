@@ -193,6 +193,18 @@
     <!-- FASE 1: DRAFT POR TURNOS                   -->
     <!-- ========================================== -->
     <section id="phase-1" class="space-y-5">
+      <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Álbum de cromos de La Liga</h2>
+          <p class="font-serif text-xs text-ink/80">
+            Haz clic en cualquier cromo para ver sus atributos completos y ficha a tu equipo por turnos.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="goToPhase(2)" class="vintage-btn bg-burgundy text-cream px-4 py-1.5 text-sm font-bold">Ir a Alineación ▶</button>
+        </div>
+      </div>
+
       <!-- Barra superior de estado del draft -->
       <div class="vintage-card p-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
@@ -245,13 +257,6 @@
 
         <!-- Mercado de Jugadores Históricos -->
         <div class="xl:col-span-6 vintage-card overflow-hidden">
-          <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
-            <h3 class="font-display font-bold uppercase tracking-wider text-lg">Álbum de Fichajes Históricos</h3>
-            <button onclick="goToPhase(2)" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
-              Ir a Alineación ▶
-            </button>
-          </div>
-
           <!-- Buscador y filtros por posición -->
           <div class="p-3 bg-creamDark border-b-2 border-ink space-y-2.5">
             <input id="player-search" type="text" oninput="renderMarket()" placeholder="Buscar jugador por nombre, país o época..." class="w-full px-3 py-1.5 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" />
@@ -281,7 +286,7 @@
     <section id="phase-2" class="hidden space-y-5">
       <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra de Alineación</h2>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra</h2>
           <p class="font-serif text-xs text-ink/80">
             Haz clic en dos jugadores del mismo equipo (titulares o suplentes) para intercambiarlos de posición.
           </p>
@@ -357,10 +362,14 @@
     <section id="phase-3" class="hidden space-y-5">
       <div class="vintage-card p-4 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Pizarra Táctica de los Místers</h2>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wider">Órdenes del entrenador</h2>
           <p class="font-serif text-xs text-ink/80">
             Define la estrategia de cada equipo con un preset rápido o con tus propias palabras.
           </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="goToPhase(2)" class="vintage-btn bg-creamDark px-3 py-1.5 text-sm font-bold">◀ Volver a Alineación</button>
+          <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-burgundy text-cream px-4 py-1.5 text-sm font-bold">Simular Partido ▶</button>
         </div>
       </div>
 
@@ -426,12 +435,6 @@
         </div>
       </div>
 
-      <!-- Botón principal de simulación -->
-      <div class="text-center py-2">
-        <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-ink text-oldgold px-8 py-4 text-2xl sm:text-3xl text-poster tracking-wider inline-flex items-center gap-3">
-          <span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>
-        </button>
-      </div>
     </section>
 
     <!-- ========================================== -->
@@ -615,6 +618,13 @@
       </div>
     </section>
 
+  </div>
+
+  <!-- MODAL CROMO VINTAGE DE JUGADOR -->
+  <div id="player-cromo-modal" onclick="if (event.target === this) closePlayerCromo()" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div id="player-cromo-card" class="poster-frame max-w-3xl w-full max-h-[92vh] overflow-y-auto bg-cream text-ink relative">
+      <!-- Contenido dinámico -->
+    </div>
   </div>
 
   <script>
@@ -874,7 +884,7 @@
         const btnBg = state.turn === 1 ? 'bg-navy text-cream' : 'bg-burgundy text-cream';
 
         return `
-          <div class="border-2 border-ink bg-white p-2.5 flex flex-col justify-between shadow-[2px_2px_0_#1A1612] ${taken ? 'opacity-50 grayscale' : ''}">
+          <div onclick="openPlayerCromo('${p.id}')" title="Ver cromo y atributos completos" class="border-2 border-ink bg-white p-2.5 flex flex-col justify-between shadow-[2px_2px_0_#1A1612] cursor-pointer hover:bg-cream/40 transition-colors ${taken ? 'opacity-50 grayscale' : ''}">
             <div>
               <div class="flex justify-between items-start gap-2">
                 <div>
@@ -900,7 +910,7 @@
 
             <div class="flex justify-between items-center mt-2.5">
               <span class="font-display font-bold text-sm text-ink">${fmtMoney(p.price)} D</span>
-              <button onclick="draftPlayer('${p.id}')" ${disabled ? 'disabled' : ''} class="vintage-btn ${taken ? 'bg-creamDark text-ink' : btnBg} px-3 py-1 text-xs font-bold">
+              <button onclick="event.stopPropagation(); draftPlayer('${p.id}')" ${disabled ? 'disabled' : ''} class="vintage-btn ${taken ? 'bg-creamDark text-ink' : btnBg} px-3 py-1 text-xs font-bold">
                 ${taken ? 'Fichado' : (full ? 'Completo' : (!canAfford ? 'Sin saldo' : 'Fichar'))}
               </button>
             </div>
@@ -908,6 +918,165 @@
         `;
       }).join('');
     }
+
+    function openPlayerCromo(id) {
+      const p = getPlayers().find(x => String(x.id) === String(id));
+      if (!p) return;
+      const modal = document.getElementById('player-cromo-modal');
+      const card = document.getElementById('player-cromo-card');
+      const s = p.substats || {};
+
+      const statColor = (v) => {
+        if (v >= 85) return 'bg-pitch text-cream';
+        if (v >= 70) return 'bg-ochre text-ink';
+        return 'bg-burgundy text-cream';
+      };
+      const barColor = (v) => {
+        if (v >= 85) return 'bg-pitch';
+        if (v >= 70) return 'bg-ochreDark';
+        return 'bg-burgundy';
+      };
+
+      const renderGroup = (title, mainVal, items) => `
+        <div class="border-2 border-ink bg-white/85 p-2.5 shadow-[2px_2px_0_#1A1612]">
+          <div class="flex justify-between items-center border-b-2 border-ink pb-1 mb-2">
+            <span class="font-display font-bold uppercase text-sm tracking-wide">${title}</span>
+            <span class="font-poster text-lg px-2 py-0.5 border border-ink ${statColor(mainVal)}">${mainVal}</span>
+          </div>
+          <div class="space-y-1.5">
+            ${items.map(([label, key, fallback]) => {
+              const val = typeof s[key] === 'number' ? s[key] : (fallback ?? p.ovr);
+              return `
+                <div>
+                  <div class="flex justify-between text-[11px] font-display leading-tight">
+                    <span class="text-ink/85">${label}</span>
+                    <strong class="font-bold text-ink">${val}</strong>
+                  </div>
+                  <div class="w-full h-1.5 bg-creamDark border border-ink/40 overflow-hidden mt-0.5">
+                    <div class="h-full ${barColor(val)}" style="width: ${Math.max(4, Math.min(100, val))}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const gkBlock = p.pos === 'POR' ? `
+        <div class="border-2 border-ink bg-navy/10 p-3 mb-3">
+          <div class="font-display font-bold uppercase text-xs tracking-wider text-navy border-b border-ink/30 pb-1 mb-2">
+            Atributos Específicos de Portero
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-center">
+            ${[
+              ['Estirada', 'gkDiving'],
+              ['Paradas', 'gkHandling'],
+              ['Saque', 'gkKicking'],
+              ['Reflejos', 'gkReflexes'],
+              ['Velocidad', 'gkSpeed'],
+              ['Colocación', 'gkPositioning']
+            ].map(([label, key]) => {
+              const val = typeof s[key] === 'number' ? s[key] : p.ovr;
+              return `
+                <div class="bg-white border border-ink p-1.5">
+                  <div class="text-[10px] font-display uppercase text-ink/70">${label}</div>
+                  <div class="font-poster text-xl text-navy">${val}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      card.innerHTML = `
+        <!-- Cabecera estilo cromo clásico -->
+        <div class="bg-ink text-cream px-4 py-3 border-b-2 border-ink flex justify-between items-center gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="bg-oldgold text-ink border-2 border-cream px-2.5 py-1 text-center leading-none shrink-0">
+              <div class="font-poster text-2xl sm:text-3xl">${p.ovr}</div>
+              <div class="font-display font-bold text-[11px] uppercase tracking-wider">${p.pos}</div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] font-display uppercase tracking-[0.14em] text-oldgold truncate">
+                ${p.country || ''} ${p.era ? '· Época ' + p.era : ''}
+              </div>
+              <h3 class="text-poster text-xl sm:text-2xl uppercase tracking-wide text-cream truncate">${p.name}</h3>
+            </div>
+          </div>
+          <button onclick="closePlayerCromo()" class="vintage-btn bg-burgundy text-cream px-3 py-1 text-xs font-bold shrink-0">✕ Cerrar</button>
+        </div>
+
+        <!-- Ficha técnica y bio -->
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-creamDark/70 border-2 border-ink px-3 py-2 text-xs font-display uppercase">
+            <span>Altura: <strong>${p.height || '-'} cm</strong></span>
+            <span>Pierna hábil: <strong>${p.foot || '-'}</strong></span>
+            ${Array.isArray(p.altPos) && p.altPos.length ? `<span>Alt. Pos: <strong>${p.altPos.join(', ')}</strong></span>` : ''}
+            <span>Resistencia: <strong>${p.sta ?? s.stamina ?? '-'}</strong></span>
+            <span>Cabeceo: <strong>${p.hea ?? s.headingAccuracy ?? '-'}</strong></span>
+            <span>Valor: <strong class="text-burgundy">${fmtMoney(p.price)} D</strong></span>
+          </div>
+
+          ${p.bio ? `<p class="font-serif italic text-sm text-ink/90 border-l-4 border-burgundy pl-3 py-0.5 bg-white/50">«${p.bio}»</p>` : ''}
+
+          ${gkBlock}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            ${renderGroup('Ritmo', p.rit, [
+              ['Aceleración', 'acceleration', p.rit],
+              ['Velocidad Sprint', 'sprintSpeed', p.rit]
+            ])}
+            ${renderGroup('Tiro', p.tir, [
+              ['Pos. Ataque', 'attPosition', p.tir],
+              ['Definición', 'finishing', p.tir],
+              ['Potencia Tiro', 'shotPower', p.tir],
+              ['Tiros Lejanos', 'longShots', p.tir],
+              ['Voleas', 'volleys', p.tir],
+              ['Penaltis', 'penalties', p.tir]
+            ])}
+            ${renderGroup('Pase', p.pas, [
+              ['Visión', 'vision', p.pas],
+              ['Centros', 'crossing', p.pas],
+              ['Prec. Faltas', 'fkAcc', p.pas],
+              ['Pase Corto', 'shortPassing', p.pas],
+              ['Pase Largo', 'longPassing', p.pas],
+              ['Efecto', 'curve', p.pas]
+            ])}
+            ${renderGroup('Regate', p.reg, [
+              ['Agilidad', 'agility', p.reg],
+              ['Equilibrio', 'balance', p.reg],
+              ['Reacciones', 'reactions', p.reg],
+              ['Control Balón', 'ballControl', p.reg],
+              ['Regate', 'dribbling', p.reg],
+              ['Compostura', 'composure', p.reg]
+            ])}
+            ${renderGroup('Defensa', p.def, [
+              ['Intercepciones', 'interceptions', p.def],
+              ['Prec. Cabeza', 'headingAccuracy', p.hea ?? p.def],
+              ['Marcaje', 'defAwareness', p.def],
+              ['Entrada Normal', 'standingTackle', p.def],
+              ['Entrada Agresiva', 'slideTackle', p.def]
+            ])}
+            ${renderGroup('Físico', p.fis, [
+              ['Salto', 'jumping', p.fis],
+              ['Resistencia', 'stamina', p.sta ?? p.fis],
+              ['Fuerza', 'strength', p.fis],
+              ['Agresividad', 'aggression', p.fis]
+            ])}
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closePlayerCromo() {
+      document.getElementById('player-cromo-modal').classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePlayerCromo();
+    });
 
     function renderRosters() {
       [1, 2].forEach(num => {
@@ -918,7 +1087,7 @@
           return;
         }
         container.innerHTML = team.map((p, idx) => `
-          <div class="flex justify-between items-center gap-1.5 bg-white border border-ink px-2 py-1.5 text-xs">
+          <div onclick="openPlayerCromo('${p.id}')" title="Ver cromo completo" class="flex justify-between items-center gap-1.5 bg-white border border-ink px-2 py-1.5 text-xs cursor-pointer hover:bg-cream/50">
             <div class="min-w-0 flex items-center gap-1">
               <span class="inline-block font-display font-bold bg-ink text-cream px-1 text-[10px] shrink-0">${p.pos}</span>
               <span class="font-display font-bold uppercase truncate">${p.name}</span>
@@ -926,7 +1095,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-[10px] font-display font-bold text-ink/70">${Math.round((p.price || 0) / 1000)} k</span>
-              <button onclick="removePlayer(${num}, '${p.id}')" class="text-burgundy font-bold px-1 hover:bg-burgundy hover:text-cream" title="Descartar">✕</button>
+              <button onclick="event.stopPropagation(); removePlayer(${num}, '${p.id}')" class="text-burgundy font-bold px-1 hover:bg-burgundy hover:text-cream" title="Descartar">✕</button>
             </div>
           </div>
         `).join('');
@@ -1199,11 +1368,11 @@
       document.getElementById('tactic-ovr-2').textContent = calcTeamOvr(state.team2);
     }
 
-    async function translateTacticsWithGemini(tactic1, tactic2) {
+    async function translateTacticsWithGemini(tactic1, tactic2, players1 = [], players2 = []) {
       const res = await fetch('http://localhost:3000/tacticas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tactic1, tactic2 })
+        body: JSON.stringify({ tactic1, tactic2, players1, players2 })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1293,21 +1462,7 @@
       btn.innerHTML = '<span>⏳</span> SIMULANDO PARTIDO...';
 
       try {
-        let tacticsObj1 = null;
-        let tacticsObj2 = null;
-
-        try {
-          showToast('Traduciendo tácticas con Gemini IA...', 'info');
-          const translated = await translateTacticsWithGemini(tactic1, tactic2);
-          tacticsObj1 = translated.team1;
-          tacticsObj2 = translated.team2;
-        } catch (e) {
-          console.error('Fallo al traducir tácticas con Gemini:', e);
-          const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
-          showToast(`No se pudo usar Gemini${reason}; usando respaldo táctico local.`, 'info');
-        }
-
-       const formatLineup = (team, formName) => {
+        const formatLineup = (team, formName) => {
           const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
           return team.slice(0, 11).map((p, idx) => ({
             ...p,
@@ -1315,21 +1470,44 @@
             slotIndex: idx
           }));
         };
+        const lineup1 = formatLineup(state.team1, state.formation1);
+        const lineup2 = formatLineup(state.team2, state.formation2);
+
+        let tacticsObj1 = null;
+        let tacticsObj2 = null;
+        let ordersObj1 = null;
+        let ordersObj2 = null;
+
+        try {
+          showToast('Traduciendo tácticas con Gemini IA...', 'info');
+          const brief = (list) => list.map(p => ({ id: p.id, name: p.name, pos: p.assignedPos || p.pos }));
+          const translated = await translateTacticsWithGemini(tactic1, tactic2, brief(lineup1), brief(lineup2));
+          tacticsObj1 = translated.team1;
+          tacticsObj2 = translated.team2;
+          ordersObj1 = translated.orders1 || null;
+          ordersObj2 = translated.orders2 || null;
+        } catch (e) {
+          console.error('Fallo al traducir tácticas con Gemini:', e);
+          const reason = (e && e.message) ? ` (${e.message.slice(0, 90)})` : '';
+          showToast(`No se pudo usar Gemini${reason}; usando respaldo táctico local.`, 'info');
+        }
 
         const payload = {
           team1: {
-            players: formatLineup(state.team1, state.formation1),
+            players: lineup1,
             bench: state.team1.slice(11, 14),
             formation: state.formation1,
             tactic: tactic1,
-            ...(tacticsObj1 ? { tactics: tacticsObj1 } : {})
+            ...(tacticsObj1 ? { tactics: tacticsObj1 } : {}),
+            ...(ordersObj1 ? { orders: ordersObj1 } : {})
           },
           team2: {
-            players: formatLineup(state.team2, state.formation2),
+            players: lineup2,
             bench: state.team2.slice(11, 14),
             formation: state.formation2,
             tactic: tactic2,
-            ...(tacticsObj2 ? { tactics: tacticsObj2 } : {})
+            ...(tacticsObj2 ? { tactics: tacticsObj2 } : {}),
+            ...(ordersObj2 ? { orders: ordersObj2 } : {})
           }
         };
 
@@ -1990,6 +2168,11 @@
         const newLen = state.matchData?.matchScript?.length || 0;
         if (data.newEvents && data.newEvents.length > 0) {
           state.eventIndex = newLen - data.newEvents.length;
+          const penAviso = data.newEvents.find(ev => ev.type === 'PENALTI' && ev.context?.penaltyPhase === 'AVISO');
+          if (penAviso) {
+            if (state.autoPlayTimer) stopAutoPlay();
+            showToast('¡PENALTI! Puedes elegir lanzador en Órdenes o pulsar Siguiente.', 'gold');
+          }
         } else if (data.finished) {
           state.eventIndex = newLen;
           stopAutoPlay();
