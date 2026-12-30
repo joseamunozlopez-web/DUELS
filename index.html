@@ -158,6 +158,24 @@
       transform: rotate(-6deg);
       box-shadow: 1px 1px 0 rgba(110, 31, 24, 0.25);
     }
+
+    /* Puerta de vestuario vintage para ocultar tácticas */
+    .locker-door {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #4A3525 0px,
+          #4A3525 22px,
+          #3B281B 22px,
+          #3B281B 25px,
+          #563E2C 25px,
+          #563E2C 44px,
+          #3B281B 44px,
+          #3B281B 47px
+        );
+      border: 2px solid var(--ink);
+      box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.65);
+    }
   </style>
 </head>
 <body class="p-3 sm:p-6">
@@ -286,6 +304,15 @@
               <span id="cover-player-count" class="text-poster text-4xl text-oldgold leading-none">--</span>
               <span class="font-serif italic text-sm text-cream/90">cromos de leyenda listos para el lance</span>
             </div>
+          </div>
+
+          <div class="vintage-card p-4 bg-creamDark/40 text-center">
+            <p class="font-display text-[10px] uppercase tracking-[0.2em] text-burgundy font-bold mb-1">
+              Dedicatoria
+            </p>
+            <p class="font-serif italic text-sm text-ink">
+              un juego creado para Alvarito, Rafa y Pepe
+            </p>
           </div>
         </aside>
       </div>
@@ -542,8 +569,28 @@
           </div>
 
           <div>
-            <label class="block font-display text-xs uppercase font-bold mb-1">Instrucciones del entrenador (texto libre)</label>
-            <textarea id="tactic-text-1" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-navy" placeholder="Ej: Presión alta tras pérdida, posesión paciente buscando pases filtrados por dentro y línea defensiva adelantada...">Dominar el balón con posesión paciente, buscar espacios por dentro con pases cortos y mantener una presión alta constante tras pérdida.</textarea>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="tactic-text-1" class="block font-display text-xs uppercase font-bold">Instrucciones del entrenador (texto libre)</label>
+              <button id="btn-close-locker-1" type="button" onclick="toggleLockerDoor(1, true)" class="vintage-btn bg-ink text-oldgold px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">
+                🔒 Cerrar vestuario
+              </button>
+            </div>
+            <div class="relative">
+              <textarea id="tactic-text-1" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-navy block" placeholder="Ej: Presión alta tras pérdida, posesión paciente buscando pases filtrados por dentro y línea defensiva adelantada...">Dominar el balón con posesión paciente, buscar espacios por dentro con pases cortos y mantener una presión alta constante tras pérdida.</textarea>
+              <div id="locker-door-1" class="hidden locker-door absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
+                <div class="bg-cream border-2 border-ink px-4 py-2 shadow-[2px_2px_0_#1A1612] mb-2.5">
+                  <div class="font-display font-bold text-xs sm:text-sm uppercase tracking-[0.18em] text-burgundy">
+                    🚪 Vestuario Cerrado
+                  </div>
+                  <div class="font-serif italic text-[11px] text-ink/80">
+                    Estrategia secreta del Equipo 1
+                  </div>
+                </div>
+                <button type="button" onclick="toggleLockerDoor(1, false)" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
+                  🔓 Abrir vestuario
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -572,8 +619,28 @@
           </div>
 
           <div>
-            <label class="block font-display text-xs uppercase font-bold mb-1">Instrucciones del entrenador (texto libre)</label>
-            <textarea id="tactic-text-2" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" placeholder="Ej: Bloque bajo muy sólido, robo rápido y balones largos a la espalda de la defensa...">Bloque medio-bajo compacto, recuperar rápido en mediocampo y lanzar contragolpes verticales a las bandas aprovechando la velocidad.</textarea>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="tactic-text-2" class="block font-display text-xs uppercase font-bold">Instrucciones del entrenador (texto libre)</label>
+              <button id="btn-close-locker-2" type="button" onclick="toggleLockerDoor(2, true)" class="vintage-btn bg-ink text-oldgold px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">
+                🔒 Cerrar vestuario
+              </button>
+            </div>
+            <div class="relative">
+              <textarea id="tactic-text-2" rows="5" class="w-full p-3 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy block" placeholder="Ej: Bloque bajo muy sólido, robo rápido y balones largos a la espalda de la defensa...">Bloque medio-bajo compacto, recuperar rápido en mediocampo y lanzar contragolpes verticales a las bandas aprovechando la velocidad.</textarea>
+              <div id="locker-door-2" class="hidden locker-door absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
+                <div class="bg-cream border-2 border-ink px-4 py-2 shadow-[2px_2px_0_#1A1612] mb-2.5">
+                  <div class="font-display font-bold text-xs sm:text-sm uppercase tracking-[0.18em] text-burgundy">
+                    🚪 Vestuario Cerrado
+                  </div>
+                  <div class="font-serif italic text-[11px] text-ink/80">
+                    Estrategia secreta del Equipo 2
+                  </div>
+                </div>
+                <button type="button" onclick="toggleLockerDoor(2, false)" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
+                  🔓 Abrir vestuario
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1524,7 +1591,24 @@
     // =========================================================
     // FASE 3: PIZARRA TÁCTICA + API GEMINI OPCIONAL
     // =========================================================
+    function toggleLockerDoor(teamNum, close) {
+      const door = document.getElementById(`locker-door-${teamNum}`);
+      const textarea = document.getElementById(`tactic-text-${teamNum}`);
+      const closeBtn = document.getElementById(`btn-close-locker-${teamNum}`);
+      if (!door || !textarea) return;
+
+      door.classList.toggle('hidden', !close);
+      textarea.tabIndex = close ? -1 : 0;
+      if (closeBtn) closeBtn.disabled = close;
+      if (close) textarea.blur();
+    }
+
     function applyPreset(teamNum, presetName) {
+      const door = document.getElementById(`locker-door-${teamNum}`);
+      if (door && !door.classList.contains('hidden')) {
+        showToast(`Abre el vestuario del Equipo ${teamNum} para modificar su táctica.`, 'info');
+        return;
+      }
       const txt = TACTIC_PRESETS[presetName];
       if (!txt) return;
       document.getElementById(`tactic-text-${teamNum}`).value = txt;
