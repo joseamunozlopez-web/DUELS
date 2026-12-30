@@ -163,7 +163,7 @@
 <body class="p-3 sm:p-6">
 
   <!-- CONTENEDOR TOAST (sin alert()) -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-3 left-3 right-3 sm:top-4 sm:right-4 sm:bottom-auto sm:left-auto z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="max-w-7xl mx-auto">
@@ -390,7 +390,7 @@
       <!-- Cuerpo del Draft: 3 columnas (Equipo 1 | Mercado | Equipo 2) -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <!-- Lista Equipo 1 -->
-        <div class="xl:col-span-3 vintage-card overflow-hidden">
+        <div class="order-2 xl:order-1 xl:col-span-3 vintage-card overflow-hidden">
           <div class="bg-navy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
             <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Local</h3>
             <span class="text-xs font-display text-oldgold">★ 11+3 ★</span>
@@ -399,7 +399,7 @@
         </div>
 
         <!-- Mercado de Jugadores Históricos -->
-        <div class="xl:col-span-6 vintage-card overflow-hidden">
+        <div class="order-1 xl:order-2 xl:col-span-6 vintage-card overflow-hidden">
           <!-- Buscador y filtros por posición -->
           <div class="p-3 bg-creamDark border-b-2 border-ink space-y-2.5">
             <input id="player-search" type="text" oninput="renderMarket()" placeholder="Buscar jugador por nombre, país o época..." class="w-full px-3 py-1.5 bg-white border-2 border-ink font-serif text-sm focus:outline-none focus:border-burgundy" />
@@ -413,7 +413,7 @@
         </div>
 
         <!-- Lista Equipo 2 -->
-        <div class="xl:col-span-3 vintage-card overflow-hidden">
+        <div class="order-3 xl:col-span-3 vintage-card overflow-hidden">
           <div class="bg-burgundy text-cream px-3 py-2 border-b-2 border-ink flex justify-between items-center">
             <h3 class="font-display font-bold uppercase tracking-wider">Plantilla Visitante</h3>
             <span class="text-xs font-display text-oldgold">★ 11+3 ★</span>
@@ -510,9 +510,9 @@
             Define la estrategia de cada equipo con un preset rápido o con tus propias palabras.
           </p>
         </div>
-        <div class="flex gap-2">
-          <button onclick="goToPhase(2)" class="vintage-btn bg-creamDark px-3 py-1.5 text-sm font-bold">◀ Volver a Alineación</button>
-          <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-burgundy text-cream px-4 py-1.5 text-sm font-bold">Simular Partido ▶</button>
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button onclick="goToPhase(2)" class="vintage-btn bg-creamDark px-3 py-2 sm:py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap flex-1 sm:flex-none">◀ Volver a Alineación</button>
+          <button id="simulate-btn" onclick="startSimulation()" class="vintage-btn bg-burgundy text-cream px-4 py-2 sm:py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap flex-1 sm:flex-none">Simular Partido ▶</button>
         </div>
       </div>
 
@@ -593,7 +593,7 @@
           </div>
 
           <div class="col-span-3 flex flex-col items-center justify-center">
-            <div class="bg-ink text-cream px-4 py-1 border-2 border-ink text-poster text-3xl sm:text-5xl leading-none tracking-wider">
+            <div class="bg-ink text-cream px-2.5 sm:px-4 py-1 border-2 border-ink text-poster text-2xl sm:text-5xl leading-none tracking-wider whitespace-nowrap">
               <span id="score-1">0</span> - <span id="score-2">0</span>
             </div>
             <div class="font-display font-bold text-xs sm:text-sm uppercase tracking-widest mt-1 text-burgundy">
@@ -609,9 +609,9 @@
       </div>
 
       <!-- Vista en directo del partido -->
-      <div id="match-live-view" class="space-y-5">
+      <div id="match-live-view" class="flex flex-col gap-5">
         <!-- Última Jugada (Protagonista) -->
-        <div class="poster-frame overflow-hidden">
+        <div class="order-1 poster-frame overflow-hidden">
           <div class="bg-ink text-cream px-4 py-2.5 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
             <div class="flex items-center gap-2">
               <span class="inline-block w-2.5 h-2.5 rounded-full bg-oldgold animate-pulse"></span>
@@ -637,14 +637,14 @@
           </div>
 
           <!-- Controles de reproducción junto a la jugada -->
-          <div class="px-4 py-3 bg-creamDark/70 border-t-2 border-ink flex flex-wrap justify-between items-center gap-2 sm:gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btn-prev" onclick="prevEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">◀ Anterior</button>
-              <button id="btn-play" onclick="toggleAutoPlay()" class="vintage-btn bg-oldgold text-ink px-5 py-2 text-sm font-bold min-w-[140px]">▶ Auto-play</button>
-              <button id="btn-next" onclick="nextEvent()" class="vintage-btn bg-cream px-4 py-2 text-sm font-bold">Siguiente ▶</button>
+          <div class="px-3 sm:px-4 py-3 bg-creamDark/70 border-t-2 border-ink flex flex-col sm:flex-row sm:flex-wrap justify-between items-stretch sm:items-center gap-2 sm:gap-3">
+            <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <button id="btn-prev" onclick="prevEvent()" class="vintage-btn bg-cream px-2 sm:px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold whitespace-nowrap">◀ Anterior</button>
+              <button id="btn-play" onclick="toggleAutoPlay()" class="vintage-btn bg-oldgold text-ink px-2 sm:px-5 py-2.5 sm:py-2 text-xs sm:text-sm font-bold sm:min-w-[140px] whitespace-nowrap">▶ Auto-play</button>
+              <button id="btn-next" onclick="nextEvent()" class="vintage-btn bg-cream px-2 sm:px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold whitespace-nowrap">Siguiente ▶</button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button id="btn-show-stats" onclick="openFinalStats()" class="hidden vintage-btn bg-navy text-oldgold border-oldgold px-5 py-2 text-sm font-bold">
+              <button id="btn-show-stats" onclick="openFinalStats()" class="hidden vintage-btn bg-navy text-oldgold border-oldgold w-full sm:w-auto px-5 py-2 text-sm font-bold">
                 Continuar: Estadísticas ▶
               </button>
             </div>
@@ -652,7 +652,7 @@
         </div>
 
         <!-- Cajas de Tácticas y Sustituciones en Vivo -->
-        <div id="live-tactics-panel" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="live-tactics-panel" class="order-3 md:order-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Local -->
           <div class="vintage-card p-3.5 bg-cream border-2 border-navy">
             <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-ink/20">
@@ -697,7 +697,7 @@
         </div>
 
         <!-- Campo de juego con estética de pizarra de alineación -->
-        <div class="vintage-card p-3 sm:p-4 bg-cream">
+        <div class="order-2 md:order-3 vintage-card p-2.5 sm:p-4 bg-cream">
           <div class="flex flex-col lg:flex-row items-center justify-center gap-3">
             <!-- Banquillo Local (izquierda) -->
             <div class="w-full lg:w-24 shrink-0 flex flex-col items-center gap-2 bg-creamDark/60 border-2 border-ink/30 p-2">
@@ -706,7 +706,7 @@
             </div>
 
             <!-- Campo -->
-            <div id="match-pitch" class="pitch-board w-full flex-1 aspect-[16/9] max-w-[960px] overflow-hidden"></div>
+            <div id="match-pitch" class="pitch-board w-full flex-1 aspect-[4/3] sm:aspect-[16/9] max-w-[960px] overflow-hidden"></div>
 
             <!-- Banquillo Visitante (derecha) -->
             <div class="w-full lg:w-24 shrink-0 flex flex-col items-center gap-2 bg-creamDark/60 border-2 border-ink/30 p-2">
@@ -776,6 +776,7 @@
     // =========================================================
     // ESTADO GLOBAL
     // =========================================================
+    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
     const INITIAL_BUDGET = 3000000;
     const MAX_SQUAD = 14; // 11 titulares + 3 suplentes
     const POSITIONS = ['ALL', 'POR', 'LD', 'LI', 'DFC', 'MCD', 'MCO', 'EXT', 'DEL'];
@@ -979,7 +980,7 @@
       container.innerHTML = POSITIONS.map(pos => {
         const active = state.posFilter === pos;
         const label = pos === 'ALL' ? 'Todos' : pos;
-        return `<button onclick="setPosFilter('${pos}')" class="vintage-btn px-2.5 py-0.5 text-xs font-bold ${active ? 'bg-ink text-oldgold' : 'bg-cream text-ink'}">${label}</button>`;
+        return `<button onclick="setPosFilter('${pos}')" class="vintage-btn px-3 sm:px-2.5 py-1.5 sm:py-0.5 text-xs font-bold ${active ? 'bg-ink text-oldgold' : 'bg-cream text-ink'}">${label}</button>`;
       }).join('');
     }
 
@@ -1490,11 +1491,11 @@
               onclick="selectForSwap(${num}, ${idx})"
               style="left:${slot.x}%; top:${slot.y}%;"
               class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer transition-transform hover:scale-105 z-10 ${isSelected ? 'selected-slot' : ''}">
-              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${isSelected ? 'border-oldgold' : 'border-cream'} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612]">
-                <span class="font-display font-bold text-[11px] leading-none">${p.ovr}</span>
-                <span class="font-display text-[9px] text-oldgold leading-none">${slot.role}</span>
+              <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${isSelected ? 'border-oldgold' : 'border-cream'} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612]">
+                <span class="font-display font-bold text-[10px] sm:text-[11px] leading-none">${p.ovr}</span>
+                <span class="font-display text-[8px] sm:text-[9px] text-oldgold leading-none">${slot.role}</span>
               </div>
-              <div class="mt-0.5 bg-ink/90 text-cream font-display text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+              <div class="mt-0.5 bg-ink/90 text-cream font-display text-[8.5px] sm:text-[10px] uppercase font-bold px-1 sm:px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
                 ${shortName(p.name)}
               </div>
             </button>
@@ -1538,7 +1539,7 @@
     }
 
     async function translateTacticsWithGemini(tactic1, tactic2, players1 = [], players2 = []) {
-      const res = await fetch('http://localhost:3000/tacticas', {
+      const res = await fetch(`${API_BASE}/tacticas`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tactic1, tactic2, players1, players2 })
@@ -1552,7 +1553,7 @@
     }
 
     async function narrateMatchWithGemini(matchData) {
-      const res = await fetch('http://localhost:3000/narrar', {
+      const res = await fetch(`${API_BASE}/narrar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(matchData)
@@ -1680,7 +1681,7 @@
           }
         };
 
-        const response = await fetch('http://localhost:3000/partido/iniciar', {
+        const response = await fetch(`${API_BASE}/partido/iniciar`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1704,7 +1705,7 @@
         showToast('¡El árbitro da inicio al encuentro! Da órdenes en vivo tras cada jugada.', 'gold');
       } catch (err) {
         console.error(err);
-        showToast('Error al conectar con http://localhost:3000/partido/iniciar. Comprueba que server.js esté en marcha.', 'error');
+        showToast('Error al conectar con el servidor del partido. Comprueba que server.js esté en marcha.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>★</span> ¡SALTAR AL CÉSPED Y SIMULAR! <span>★</span>';
@@ -1859,13 +1860,13 @@
           html += `
             <div style="left:${c.x}%; top:${c.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10">
               <div class="relative">
-                <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${borderCls} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612] ${isSentOff ? 'opacity-55' : ''}">
-                  <span class="font-display font-bold text-[11px] leading-none">${p.ovr}</span>
-                  <span class="font-display text-[9px] text-oldgold leading-none">${c.role}</span>
+                <div class="w-6 h-6 sm:w-11 sm:h-11 rounded-full ${colorBg} text-cream border-2 ${borderCls} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612] ${isSentOff ? 'opacity-55' : ''}">
+                  <span class="font-display font-bold text-[9px] sm:text-[11px] leading-none">${p.ovr}</span>
+                  <span class="hidden sm:block font-display text-[9px] text-oldgold leading-none">${c.role}</span>
                 </div>
                 ${renderPlayerMarksHtml(m)}
               </div>
-              <div class="mt-0.5 bg-ink/90 ${nameCls} font-display text-[10px] uppercase font-bold px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+              <div class="mt-0.5 bg-ink/90 ${nameCls} font-display text-[7.5px] sm:text-[10px] uppercase font-bold px-1 sm:px-1.5 py-0.2 rounded-sm whitespace-nowrap max-w-[44px] sm:max-w-none truncate border border-cream/40">
                 ${escapeHtml(shortName(p.name))}
               </div>
             </div>
@@ -2251,7 +2252,7 @@
       if (statusEl) statusEl.textContent = 'Traduciendo orden con IA...';
 
       try {
-        const res = await fetch('http://localhost:3000/partido/orden', {
+        const res = await fetch(`${API_BASE}/partido/orden`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ matchId: state.liveMatchId, teamNum, orderText }),
@@ -2322,7 +2323,7 @@
       if (nextBtn) { nextBtn.disabled = true; nextBtn.textContent = '⏳ Simulando...'; }
 
       try {
-        const res = await fetch('http://localhost:3000/partido/jugada', {
+        const res = await fetch(`${API_BASE}/partido/jugada`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ matchId: state.liveMatchId, narrateWithAi: true }),
