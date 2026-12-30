@@ -246,24 +246,21 @@
               </button>
             </div>
 
-            <!-- MODO 1 JUGADOR (VS CPU - PRÓXIMAMENTE) -->
-            <div class="vintage-card p-5 bg-creamDark/20 flex flex-col justify-between relative">
-              <span class="vintage-stamp absolute top-3 right-3 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest bg-cream/95">
-                Próximamente
-              </span>
+            <!-- MODO 1 JUGADOR (VS CPU) -->
+            <div class="vintage-card p-5 bg-creamDark/35 flex flex-col justify-between">
               <div>
-                <span class="inline-block bg-ink/75 text-cream px-2.5 py-0.5 text-[11px] font-display uppercase tracking-wider font-bold">
+                <span class="inline-block bg-navy text-cream px-2.5 py-0.5 text-[11px] font-display uppercase tracking-wider font-bold">
                   Modo Solitario • Vs CPU
                 </span>
-                <h3 class="text-poster text-3xl sm:text-4xl uppercase text-ink/80 mt-3 leading-none">
+                <h3 class="text-poster text-3xl sm:text-4xl uppercase text-ink mt-3 leading-none">
                   1 Jugador
                 </h3>
-                <p class="font-serif text-xs sm:text-sm text-ink/75 mt-2.5 mb-5 leading-relaxed">
-                  Enfréntate a un entrenador artificial con criterio propio en el mercado, lectura táctica y reacción en el banquillo.
+                <p class="font-serif text-xs sm:text-sm text-ink/85 mt-2.5 mb-5 leading-relaxed">
+                  Enfréntate a un entrenador artificial que compite por las estrellas en el draft, oculta su táctica y reacciona en vivo.
                 </p>
               </div>
-              <button onclick="startGameMode('1p')" class="vintage-btn w-full py-3 px-4 bg-creamDark text-ink/75 font-bold text-base tracking-wider">
-                En Preparación
+              <button onclick="startGameMode('1p')" class="vintage-btn w-full py-3 px-4 bg-navy text-cream font-bold text-base tracking-wider">
+                Desafiar a la CPU ▶
               </button>
             </div>
           </div>
@@ -512,7 +509,7 @@
                 <option value="3-5-2">3-5-2</option>
                 <option value="5-3-2">5-3-2</option>
               </select>
-              <button onclick="autoPlaceTeam(2)" class="vintage-btn bg-burgundy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
+              <button id="btn-auto-place-2" onclick="autoPlaceTeam(2)" class="vintage-btn bg-burgundy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
             </div>
           </div>
 
@@ -609,7 +606,7 @@
 
           <div>
             <div class="font-display text-xs uppercase font-bold mb-1.5">Presets rápidos</div>
-            <div class="flex flex-wrap gap-1.5">
+            <div id="tactic-presets-2" class="flex flex-wrap gap-1.5">
               <button onclick="applyPreset(2, 'Presión alta')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Presión alta</button>
               <button onclick="applyPreset(2, 'Contragolpe')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Contragolpe</button>
               <button onclick="applyPreset(2, 'Tiki-taka')" class="vintage-btn bg-creamDark px-2.5 py-1 text-xs font-bold">Tiki-taka</button>
@@ -636,7 +633,7 @@
                     Estrategia secreta del Equipo 2
                   </div>
                 </div>
-                <button type="button" onclick="toggleLockerDoor(2, false)" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
+                <button id="btn-open-locker-2" type="button" onclick="toggleLockerDoor(2, false)" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
                   🔓 Abrir vestuario
                 </button>
               </div>
@@ -922,7 +919,11 @@
       showFinalStats: false,
       autoPlayTimer: null,
       narrationMode: 'ai',
-      narrationModel: null
+      narrationModel: null,
+      cpuDraftTimer: null,
+      cpuLineupReady: false,
+      cpuTacticReady: false,
+      cpuLiveFlags: { sub1: false, sub2: false, tacticShift: false }
     };
 
     // =========================================================
@@ -984,20 +985,50 @@
     // =========================================================
     // PORTADA Y SELECCIÓN DE MODO
     // =========================================================
-    function startGameMode(mode) {
-      if (mode === '1p') {
-        showToast('El modo 1 Jugador (vs CPU) estará disponible en una próxima edición.', 'gold');
-        return;
+    function clearCpuDraftTimer() {
+      if (state.cpuDraftTimer) {
+        clearTimeout(state.cpuDraftTimer);
+        state.cpuDraftTimer = null;
       }
+    }
 
+    function applyGameModeUI() {
+      const isCpu = state.gameMode === '1p';
+      const order2 = document.getElementById('live-order-2');
+      const btnOrder2 = document.getElementById('btn-live-order-2');
+      const status2 = document.getElementById('live-status-2');
+      if (order2) {
+        order2.disabled = isCpu;
+        order2.classList.toggle('hidden', isCpu);
+      }
+      if (btnOrder2) {
+        btnOrder2.disabled = isCpu;
+        btnOrder2.classList.toggle('hidden', isCpu);
+      }
+      if (status2 && isCpu && !state.liveMatchId) {
+        status2.textContent = '🤖 La CPU dirige su banquillo automáticamente.';
+      } else if (status2 && !isCpu && !state.liveMatchId) {
+        status2.textContent = 'Listo para dar órdenes tras cada jugada.';
+      }
+    }
+
+    function startGameMode(mode) {
+      clearCpuDraftTimer();
       state.gameMode = mode;
+      state.cpuLineupReady = false;
+      state.cpuTacticReady = false;
+      applyGameModeUI();
       document.getElementById('cover-screen').classList.add('hidden');
       document.getElementById('game-shell').classList.remove('hidden');
       goToPhase(state.currentPhase || 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (mode === '1p' && state.currentPhase === 1 && state.turn === 2 && state.team2.length < MAX_SQUAD) {
+        state.cpuDraftTimer = setTimeout(cpuDraftPick, 420);
+      }
     }
 
     function goToCover() {
+      clearCpuDraftTimer();
       stopAutoPlay();
       document.getElementById('game-shell').classList.add('hidden');
       document.getElementById('cover-screen').classList.remove('hidden');
@@ -1030,7 +1061,15 @@
         }
       });
 
-      if (phase === 2) renderLineups();
+      if (phase === 2) {
+        if (state.gameMode === '1p' && !state.cpuLineupReady && state.team2.length >= 11) {
+          const forms = Object.keys(FORMATIONS);
+          state.formation2 = forms[Math.floor(Math.random() * forms.length)];
+          autoPlaceTeam(2, true);
+          state.cpuLineupReady = true;
+        }
+        renderLineups();
+      }
       if (phase === 3) renderTactics();
       if (phase === 4) {
         renderMatchCanvas();
@@ -1339,7 +1378,86 @@
       });
     }
 
+    function commitDraftPick(teamNum, p) {
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const budgetKey = teamNum === 1 ? 'budget1' : 'budget2';
+
+      if (team.length >= MAX_SQUAD) return false;
+      if (state[budgetKey] < p.price) return false;
+
+      team.push(p);
+      state[budgetKey] -= p.price;
+      const label = (state.gameMode === '1p' && teamNum === 2) ? 'CPU' : `Equipo ${teamNum}`;
+      showToast(`${label} ficha a ${p.name} (${p.pos})`, 'gold');
+
+      const otherTeam = teamNum === 1 ? state.team2 : state.team1;
+      if (otherTeam.length < MAX_SQUAD) {
+        state.turn = teamNum === 1 ? 2 : 1;
+      }
+
+      refreshDraftUI();
+      return true;
+    }
+
+    function cpuDraftPick() {
+      state.cpuDraftTimer = null;
+      if (state.gameMode !== '1p' || state.turn !== 2 || state.team2.length >= MAX_SQUAD) return;
+
+      const all = getPlayers();
+      if (!all.length) return;
+
+      const hasGk = state.team2.some(p => p.pos === 'POR');
+      const plannedCounts = { POR: 1, DFC: 3, LD: 1, LI: 1, MCD: 2, MCO: 2, EXT: 2, DEL: 2 };
+      state.team2.forEach(p => {
+        if (plannedCounts[p.pos] > 0) plannedCounts[p.pos]--;
+      });
+      const neededPositions = new Set(
+        Object.keys(plannedCounts).filter(pos => plannedCounts[pos] > 0)
+      );
+
+      const remainingSpots = MAX_SQUAD - state.team2.length;
+      const eligiblePool = all.filter(p => !isDrafted(p.id) && (!hasGk || p.pos !== 'POR'));
+      const cheapestAvailable = eligiblePool
+        .map(p => p.price || 0)
+        .sort((a, b) => a - b)
+        .slice(0, Math.max(0, remainingSpots - 1));
+      const reserveMin = cheapestAvailable.reduce((sum, pr) => sum + pr, 0) + Math.max(0, remainingSpots - 1) * 20000;
+      const maxSpend = Math.max(0, state.budget2 - reserveMin);
+
+      let candidates;
+      if (!hasGk && remainingSpots <= 2) {
+        candidates = eligiblePool.filter(p => p.pos === 'POR' && p.price <= maxSpend);
+      }
+      if (!candidates || !candidates.length) {
+        candidates = eligiblePool.filter(p => neededPositions.has(p.pos) && p.price <= maxSpend);
+      }
+      if (!candidates.length) {
+        candidates = eligiblePool.filter(p => p.price <= maxSpend);
+      }
+      if (!candidates.length && remainingSpots === 1) {
+        candidates = eligiblePool.filter(p => p.price <= state.budget2);
+      }
+      if (!candidates.length && eligiblePool.length) {
+        candidates = eligiblePool.filter(p => p.price <= state.budget2).sort((a, b) => a.price - b.price).slice(0, 1);
+      }
+      if (!candidates.length) return;
+
+      // Priorizar los jugadores más caros (más apetecibles) con aleatoriedad entre los top 4
+      candidates.sort((a, b) => ((b.price || 0) - (a.price || 0)) || ((b.ovr || 0) - (a.ovr || 0)));
+      const pool = candidates.slice(0, Math.min(4, candidates.length));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+
+      commitDraftPick(2, pick);
+
+      if (state.gameMode === '1p' && state.turn === 2 && state.team2.length < MAX_SQUAD) {
+        state.cpuDraftTimer = setTimeout(cpuDraftPick, 350);
+      }
+    }
+
     function draftPlayer(id) {
+      if (state.gameMode === '1p' && state.turn === 2) {
+        return showToast('Espera a que la CPU realice su fichaje.', 'info');
+      }
       const p = getPlayers().find(x => String(x.id) === String(id));
       if (!p) return;
       if (isDrafted(p.id)) return showToast('Ese jugador ya está fichado.', 'error');
@@ -1350,20 +1468,18 @@
       if (team.length >= MAX_SQUAD) return showToast(`El Equipo ${state.turn} ya tiene los ${MAX_SQUAD} jugadores.`, 'error');
       if (state[budgetKey] < p.price) return showToast('Presupuesto insuficiente para este fichaje.', 'error');
 
-      team.push(p);
-      state[budgetKey] -= p.price;
-      showToast(`Equipo ${state.turn} ficha a ${p.name} (${p.pos})`, 'gold');
+      commitDraftPick(state.turn, p);
 
-      // Alternar turno si el otro equipo tiene hueco
-      const otherTeam = state.turn === 1 ? state.team2 : state.team1;
-      if (otherTeam.length < MAX_SQUAD) {
-        state.turn = state.turn === 1 ? 2 : 1;
+      if (state.gameMode === '1p' && state.turn === 2 && state.team2.length < MAX_SQUAD) {
+        clearCpuDraftTimer();
+        state.cpuDraftTimer = setTimeout(cpuDraftPick, 420);
       }
-
-      refreshDraftUI();
     }
 
     function removePlayer(teamNum, id) {
+      if (state.gameMode === '1p' && teamNum === 2) {
+        return showToast('No puedes descartar jugadores de la CPU.', 'info');
+      }
       const team = teamNum === 1 ? state.team1 : state.team2;
       const budgetKey = teamNum === 1 ? 'budget1' : 'budget2';
       const idx = team.findIndex(p => String(p.id) === String(id));
@@ -1375,6 +1491,9 @@
     }
 
     function switchTurn() {
+      if (state.gameMode === '1p') {
+        return showToast('En modo 1 Jugador los turnos son automáticos.', 'info');
+      }
       state.turn = state.turn === 1 ? 2 : 1;
       renderTurnHeader();
       renderMarket();
@@ -1382,12 +1501,15 @@
     }
 
     function resetDraft() {
+      clearCpuDraftTimer();
       state.team1 = [];
       state.team2 = [];
       state.budget1 = INITIAL_BUDGET;
       state.budget2 = INITIAL_BUDGET;
       state.turn = 1;
       state.selectedSwap = null;
+      state.cpuLineupReady = false;
+      state.cpuTacticReady = false;
       refreshDraftUI();
       showToast('Draft reiniciado. Presupuesto restaurado.', 'info');
     }
@@ -1452,6 +1574,7 @@
     // FASE 2: ALINEACIÓN VISUAL
     // =========================================================
     function changeFormation(teamNum, form) {
+      if (state.gameMode === '1p' && teamNum === 2) return;
       if (teamNum === 1) state.formation1 = form;
       else state.formation2 = form;
       renderLineups();
@@ -1499,6 +1622,9 @@
     }
 
     function selectForSwap(teamNum, idx) {
+      if (state.gameMode === '1p' && teamNum === 2) {
+        return showToast('La alineación de la CPU es automática.', 'info');
+      }
       if (!state.selectedSwap) {
         state.selectedSwap = { team: teamNum, index: idx };
         renderLineups();
@@ -1547,6 +1673,14 @@
 
         document.getElementById(`formation-${num}`).value = formName;
         document.getElementById(`lineup-ovr-${num}`).textContent = calcTeamOvr(team);
+
+        if (num === 2) {
+          const isCpu = state.gameMode === '1p';
+          const f2 = document.getElementById('formation-2');
+          const b2 = document.getElementById('btn-auto-place-2');
+          if (f2) f2.disabled = isCpu;
+          if (b2) b2.disabled = isCpu;
+        }
 
         let html = renderPitchLines();
         slots.forEach((slot, idx) => {
@@ -1620,6 +1754,23 @@
       document.getElementById('tactic-form-2').textContent = `Formación: ${state.formation2}`;
       document.getElementById('tactic-ovr-1').textContent = calcTeamOvr(state.team1);
       document.getElementById('tactic-ovr-2').textContent = calcTeamOvr(state.team2);
+
+      const isCpu = state.gameMode === '1p';
+      const openBtn2 = document.getElementById('btn-open-locker-2');
+      const presetBtns2 = document.querySelectorAll('#tactic-presets-2 button');
+      presetBtns2.forEach(btn => { btn.disabled = isCpu; });
+      if (openBtn2) openBtn2.classList.toggle('hidden', isCpu);
+
+      if (isCpu) {
+        if (!state.cpuTacticReady) {
+          const keys = Object.keys(TACTIC_PRESETS);
+          const randomKey = keys[Math.floor(Math.random() * keys.length)];
+          const t2 = document.getElementById('tactic-text-2');
+          if (t2) t2.value = TACTIC_PRESETS[randomKey];
+          state.cpuTacticReady = true;
+        }
+        toggleLockerDoor(2, true);
+      }
     }
 
     async function translateTacticsWithGemini(tactic1, tactic2, players1 = [], players2 = []) {
@@ -1779,11 +1930,13 @@
         state.liveMatchId = data.matchId;
         state.liveFinished = false;
         state.liveBusy = false;
+        state.cpuLiveFlags = { sub1: false, sub2: false, tacticShift: false };
         state.narrationMode = 'ai';
         state.narrationModel = null;
         state.eventIndex = -1;
         state.showFinalStats = false;
         syncLiveState(data.state);
+        applyGameModeUI();
 
         goToPhase(4);
         showToast('¡El árbitro da inicio al encuentro! Da órdenes en vivo tras cada jugada.', 'gold');
@@ -2364,6 +2517,64 @@
       }
     }
 
+    function buildCpuSubOrder(starters, bench) {
+      const outfieldBench = bench.filter(p => p.pos !== 'POR').sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+      const outfieldStarters = starters.slice(1).filter(p => p.pos !== 'POR');
+      if (!outfieldBench.length || !outfieldStarters.length) return null;
+
+      const inP = outfieldBench[0];
+      const samePos = outfieldStarters.filter(s => s.pos === inP.pos).sort((a, b) => (a.ovr || 0) - (b.ovr || 0));
+      const out = samePos[0] || outfieldStarters.slice().sort((a, b) => (a.ovr || 0) - (b.ovr || 0))[0];
+      return out ? `Cambia a ${out.name} por ${inP.name}` : null;
+    }
+
+    async function maybeCpuLiveAction(liveState) {
+      if (state.gameMode !== '1p' || !state.liveMatchId || state.liveFinished || !liveState) return false;
+      const script = liveState.matchScript || [];
+      const lastEv = script.length ? script[script.length - 1] : null;
+      const min = lastEv?.minute || 0;
+      const s1 = liveState.score1 ?? 0;
+      const s2 = liveState.score2 ?? 0;
+      const subsLeft = liveState.team2?.subsLeft ?? 0;
+      const starters = liveState.team2?.players || [];
+      const bench = liveState.team2?.bench || [];
+
+      let orderText = null;
+      if (!state.cpuLiveFlags.sub1 && min >= 58 && subsLeft > 0 && bench.length > 0 && starters.length >= 11) {
+        state.cpuLiveFlags.sub1 = true;
+        orderText = buildCpuSubOrder(starters, bench);
+      } else if (!state.cpuLiveFlags.tacticShift && min >= 66) {
+        state.cpuLiveFlags.tacticShift = true;
+        if (s2 < s1) orderText = 'Presión alta y ataque total buscando el empate';
+        else if (s2 > s1) orderText = 'Cerrar espacios atrás y defender la ventaja';
+      } else if (!state.cpuLiveFlags.sub2 && min >= 74 && subsLeft > 0 && bench.length > 0 && starters.length >= 11) {
+        state.cpuLiveFlags.sub2 = true;
+        orderText = buildCpuSubOrder(starters, bench);
+      }
+
+      if (!orderText) return false;
+
+      const statusEl = document.getElementById('live-status-2');
+      try {
+        const res = await fetch(`${API_BASE}/partido/orden`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ matchId: state.liveMatchId, teamNum: 2, orderText }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await res.json();
+        if (res.ok && data.state) {
+          syncLiveState(data.state);
+          if (statusEl) statusEl.textContent = `🤖 CPU: ${data.event?.text || orderText}`;
+          showToast(`🤖 CPU: ${data.event?.text || orderText}`, 'info');
+          return true;
+        }
+      } catch (e) {
+        console.warn('CPU live order skipped:', e);
+      }
+      return false;
+    }
+
     async function nextEvent() {
       const script = state.matchData?.matchScript || [];
 
@@ -2416,12 +2627,17 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
 
+        const prevLen = script.length;
         if (data.narrationModel) state.narrationModel = data.narrationModel;
         syncLiveState(data.state);
 
+        if (!data.finished) {
+          await maybeCpuLiveAction(data.state);
+        }
+
         const newLen = state.matchData?.matchScript?.length || 0;
         if (data.newEvents && data.newEvents.length > 0) {
-          state.eventIndex = newLen - data.newEvents.length;
+          state.eventIndex = Math.min(prevLen, Math.max(0, newLen - 1));
           const penAviso = data.newEvents.find(ev => ev.type === 'PENALTI' && ev.context?.penaltyPhase === 'AVISO');
           if (penAviso) {
             if (state.autoPlayTimer) stopAutoPlay();
@@ -2495,6 +2711,9 @@
       state.liveMatchId = null;
       state.liveFinished = false;
       state.liveBusy = false;
+      state.cpuLineupReady = false;
+      state.cpuTacticReady = false;
+      state.cpuLiveFlags = { sub1: false, sub2: false, tacticShift: false };
       state.eventIndex = -1;
       state.showFinalStats = false;
       state.narrationMode = 'ai';
@@ -2506,7 +2725,7 @@
       if (o1) o1.value = '';
       if (o2) o2.value = '';
       if (st1) st1.textContent = 'Listo para dar órdenes tras cada jugada.';
-      if (st2) st2.textContent = 'Listo para dar órdenes tras cada jugada.';
+      if (st2) st2.textContent = state.gameMode === '1p' ? '🤖 La CPU dirige su banquillo automáticamente.' : 'Listo para dar órdenes tras cada jugada.';
       goToPhase(1);
     }
 
