@@ -145,6 +145,19 @@
       font-family: 'Anton', 'Oswald', sans-serif;
       letter-spacing: 0.03em;
     }
+
+    .newspaper-double-rule {
+      border-top: 2px solid var(--ink);
+      border-bottom: 4px double var(--ink);
+    }
+
+    .vintage-stamp {
+      font-family: 'Oswald', sans-serif;
+      border: 2px solid var(--burgundy);
+      color: var(--burgundy);
+      transform: rotate(-6deg);
+      box-shadow: 1px 1px 0 rgba(110, 31, 24, 0.25);
+    }
   </style>
 </head>
 <body class="p-3 sm:p-6">
@@ -155,10 +168,140 @@
   <!-- CONTENEDOR PRINCIPAL -->
   <div class="max-w-7xl mx-auto">
 
+    <!-- ========================================== -->
+    <!-- PORTADA INICIAL: DIARIO DEPORTIVO VINTAGE  -->
+    <!-- ========================================== -->
+    <section id="cover-screen" class="space-y-6">
+      <!-- MANCHETA DE PORTADA -->
+      <div class="poster-frame p-5 sm:p-8 text-center relative overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-display uppercase tracking-[0.18em] border-b-2 border-ink pb-2 mb-4">
+          <span>Núm. 01 • Edición de Portada</span>
+          <span class="text-burgundy font-bold">★ Gran Diario Deportivo ★</span>
+          <span>Precio: 10 Cts.</span>
+        </div>
+
+        <div class="py-2">
+          <h1 class="text-poster text-7xl sm:text-8xl md:text-9xl uppercase leading-none text-ink tracking-[0.22em] pl-[0.22em]">
+            DUELS
+          </h1>
+          <div class="newspaper-double-rule max-w-2xl mx-auto mt-3 py-1.5 px-3">
+            <p class="font-display text-xs sm:text-sm uppercase tracking-[0.22em] text-ink font-semibold">
+              Simulador de lances del balonpié
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CUERPO DE LA PORTADA (COLUMNAS DE PERIÓDICO) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- COLUMNA PRINCIPAL: TITULAR + SELECTOR DE MODO -->
+        <div class="lg:col-span-8 poster-frame p-5 sm:p-7 flex flex-col justify-between">
+          <div>
+            <p class="font-display text-xs uppercase tracking-[0.2em] text-burgundy font-bold mb-1">
+              Crónica de Apertura • Temporada Histórica
+            </p>
+            <h2 class="text-poster text-3xl sm:text-5xl uppercase leading-tight text-ink border-b-2 border-ink pb-3 mb-3">
+              ¡El Gran Desafío de los Banquillos!
+            </h2>
+            <p class="font-serif italic text-sm sm:text-base text-ink/85 mb-6 leading-relaxed">
+              Leyendas de todas las épocas aguardan en el álbum de cromos. Escoge modalidad de juego para saltar al césped, confeccionar tu once y dirigir el encuentro jugada a jugada.
+            </p>
+          </div>
+
+          <!-- TARJETAS DE MODO -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- MODO 2 JUGADORES -->
+            <div class="vintage-card p-5 bg-creamDark/35 flex flex-col justify-between">
+              <div>
+                <span class="inline-block bg-navy text-cream px-2.5 py-0.5 text-[11px] font-display uppercase tracking-wider font-bold">
+                  Duelo Local • Cara a Cara
+                </span>
+                <h3 class="text-poster text-3xl sm:text-4xl uppercase text-ink mt-3 leading-none">
+                  2 Jugadores
+                </h3>
+                <p class="font-serif text-xs sm:text-sm text-ink/85 mt-2.5 mb-5 leading-relaxed">
+                  Dos entrenadores frente a frente en el mismo dispositivo. Draft por turnos, pizarra táctica y órdenes en vivo.
+                </p>
+              </div>
+              <button onclick="startGameMode('2p')" class="vintage-btn w-full py-3 px-4 bg-burgundy text-cream font-bold text-base tracking-wider">
+                Saltar al Campo ▶
+              </button>
+            </div>
+
+            <!-- MODO 1 JUGADOR (VS CPU - PRÓXIMAMENTE) -->
+            <div class="vintage-card p-5 bg-creamDark/20 flex flex-col justify-between relative">
+              <span class="vintage-stamp absolute top-3 right-3 px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest bg-cream/95">
+                Próximamente
+              </span>
+              <div>
+                <span class="inline-block bg-ink/75 text-cream px-2.5 py-0.5 text-[11px] font-display uppercase tracking-wider font-bold">
+                  Modo Solitario • Vs CPU
+                </span>
+                <h3 class="text-poster text-3xl sm:text-4xl uppercase text-ink/80 mt-3 leading-none">
+                  1 Jugador
+                </h3>
+                <p class="font-serif text-xs sm:text-sm text-ink/75 mt-2.5 mb-5 leading-relaxed">
+                  Enfréntate a un entrenador artificial con criterio propio en el mercado, lectura táctica y reacción en el banquillo.
+                </p>
+              </div>
+              <button onclick="startGameMode('1p')" class="vintage-btn w-full py-3 px-4 bg-creamDark text-ink/75 font-bold text-base tracking-wider">
+                En Preparación
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA LATERAL: PROGRAMA DEL DÍA Y ARCHIVO -->
+        <aside class="lg:col-span-4 flex flex-col gap-5">
+          <div class="vintage-card p-5 flex-1">
+            <div class="border-b-2 border-ink pb-2 mb-3 flex items-center justify-between">
+              <h3 class="font-display font-bold text-lg uppercase tracking-wider">PROGRAMA</h3>
+            </div>
+            <ul class="space-y-3 text-xs sm:text-sm font-serif">
+              <li class="border-b border-ink/20 pb-2">
+                <strong class="font-display uppercase tracking-wide text-burgundy">I. El Draft:</strong>
+                Ficha 14 cromos por bando con un presupuesto de 3.000.000 D.
+              </li>
+              <li class="border-b border-ink/20 pb-2">
+                <strong class="font-display uppercase tracking-wide text-navy">II. Alineación:</strong>
+                Elige dibujo táctico y coloca a tus 11 titulares en la pizarra.
+              </li>
+              <li class="border-b border-ink/20 pb-2">
+                <strong class="font-display uppercase tracking-wide text-burgundy">III. Táctica:</strong>
+                Define el estilo de juego y da órdenes concretas al equipo.
+              </li>
+              <li>
+                <strong class="font-display uppercase tracking-wide text-navy">IV. Crónica:</strong>
+                Vive el partido jugada a jugada con narración y cambios en vivo.
+              </li>
+            </ul>
+          </div>
+
+          <div class="vintage-card p-5 bg-navy text-cream">
+            <div class="flex items-center justify-between border-b border-cream/30 pb-2 mb-3">
+              <span class="font-display uppercase text-xs tracking-[0.18em] text-oldgold font-bold">Archivo Histórico</span>
+              <span class="font-display uppercase text-[11px] text-cream/80">Edición Vigente</span>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span id="cover-player-count" class="text-poster text-4xl text-oldgold leading-none">--</span>
+              <span class="font-serif italic text-sm text-cream/90">cromos de leyenda listos para el lance</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- CONTENEDOR DEL JUEGO (FASES I - IV)        -->
+    <!-- ========================================== -->
+    <div id="game-shell" class="hidden">
+
     <!-- CABECERA ESTILO MANCHETA DE PERIÓDICO RETRO -->
     <header class="poster-frame p-4 sm:p-6 mb-6 text-center relative overflow-hidden">
       <div class="flex items-center justify-between text-[11px] font-display uppercase tracking-[0.18em] border-b-2 border-ink pb-2 mb-3">
-        <span>Edición Especial</span>
+        <button onclick="goToCover()" class="vintage-btn bg-creamDark text-ink px-2.5 py-0.5 text-[11px] font-bold tracking-wider">
+          ← Portada
+        </button>
         <span class="hidden sm:inline text-burgundy font-bold">★ Sección de Deportes ★</span>
         <span>Ejemplar: 10 Cts.</span>
       </div>
@@ -618,6 +761,8 @@
       </div>
     </section>
 
+    </div> <!-- /#game-shell -->
+
   </div>
 
   <!-- MODAL CROMO VINTAGE DE JUGADOR -->
@@ -690,6 +835,7 @@
     };
 
     let state = {
+      gameMode: '2p',
       currentPhase: 1,
       turn: 1,
       posFilter: 'ALL',
@@ -765,6 +911,29 @@
       if (!starters.length) return 0;
       const sum = starters.reduce((acc, p) => acc + (p.ovr || 0), 0);
       return (sum / starters.length).toFixed(1);
+    }
+
+    // =========================================================
+    // PORTADA Y SELECCIÓN DE MODO
+    // =========================================================
+    function startGameMode(mode) {
+      if (mode === '1p') {
+        showToast('El modo 1 Jugador (vs CPU) estará disponible en una próxima edición.', 'gold');
+        return;
+      }
+
+      state.gameMode = mode;
+      document.getElementById('cover-screen').classList.add('hidden');
+      document.getElementById('game-shell').classList.remove('hidden');
+      goToPhase(state.currentPhase || 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToCover() {
+      stopAutoPlay();
+      document.getElementById('game-shell').classList.add('hidden');
+      document.getElementById('cover-screen').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // =========================================================
@@ -2260,6 +2429,8 @@
     // INICIALIZACIÓN
     // =========================================================
     window.addEventListener('DOMContentLoaded', () => {
+      const countEl = document.getElementById('cover-player-count');
+      if (countEl) countEl.textContent = getPlayers().length;
       renderPosFilters();
       refreshDraftUI();
     });
