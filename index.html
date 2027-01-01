@@ -479,6 +479,7 @@
                 <option value="4-5-1">4-5-1</option>
                 <option value="4-2-3-1">4-2-3-1</option>
                 <option value="3-5-2">3-5-2</option>
+                <option value="3-4-3">3-4-3</option>
                 <option value="5-3-2">5-3-2</option>
               </select>
               <button onclick="autoPlaceTeam(1)" class="vintage-btn bg-navy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
@@ -507,6 +508,7 @@
                 <option value="4-5-1">4-5-1</option>
                 <option value="4-2-3-1">4-2-3-1</option>
                 <option value="3-5-2">3-5-2</option>
+                <option value="3-4-3">3-4-3</option>
                 <option value="5-3-2">5-3-2</option>
               </select>
               <button id="btn-auto-place-2" onclick="autoPlaceTeam(2)" class="vintage-btn bg-burgundy text-cream px-2.5 py-1 text-xs font-bold">Auto-colocar</button>
@@ -715,49 +717,35 @@
           </div>
         </div>
 
-        <!-- Cajas de Tácticas y Sustituciones en Vivo -->
-        <div id="live-tactics-panel" class="order-3 md:order-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Local -->
-          <div class="vintage-card p-3.5 bg-cream border-2 border-navy">
-            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-ink/20">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 bg-navy inline-block border border-ink"></span>
-                <span class="font-display font-bold uppercase text-sm text-navy">Banquillo Local (Eq. 1)</span>
-              </div>
-              <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase">
-                <span id="live-form-1" class="bg-navy text-cream px-1.5 py-0.5">4-3-3</span>
-                <span id="live-subs-1" class="bg-oldgold text-ink px-1.5 py-0.5 border border-ink">Cambios: 3/3</span>
+        <!-- Barra compacta de acceso a Pizarra Táctica en Vivo -->
+        <div id="live-tactics-panel" class="order-3 md:order-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button onclick="openLiveTacticsModal(1)" class="vintage-card p-3 bg-cream border-2 border-navy flex items-center justify-between gap-3 hover:bg-creamDark transition-colors cursor-pointer text-left">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 bg-navy inline-block border border-ink shrink-0"></span>
+              <div class="min-w-0">
+                <div class="font-display font-bold uppercase text-sm text-navy">⚙ Pizarra y Tácticas — Local</div>
+                <div id="live-status-1" class="font-serif italic text-[11px] text-ink/75 truncate">Pincha para ver esquema, hacer cambios o dar órdenes.</div>
               </div>
             </div>
-            <textarea id="live-order-1" rows="2" placeholder="Ej: Saca a Maradona por Iniesta, sube la presión y juega por bandas..." class="w-full p-2 border-2 border-ink bg-white/90 font-serif text-xs sm:text-sm focus:outline-none focus:border-navy"></textarea>
-            <div class="mt-2 flex items-center justify-between gap-2">
-              <span id="live-status-1" class="font-serif italic text-[11px] text-ink/75 truncate">Listo para dar órdenes tras cada jugada.</span>
-              <button id="btn-live-order-1" onclick="submitLiveOrder(1)" class="vintage-btn bg-navy text-cream px-3 py-1.5 text-xs font-bold shrink-0">
-                ⚡ Aplicar
-              </button>
+            <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase shrink-0">
+              <span id="live-form-1" class="bg-navy text-cream px-2 py-0.5">4-3-3</span>
+              <span id="live-subs-1" class="bg-oldgold text-ink px-2 py-0.5 border border-ink">Cambios: 3/3</span>
             </div>
-          </div>
+          </button>
 
-          <!-- Visitante -->
-          <div class="vintage-card p-3.5 bg-cream border-2 border-burgundy">
-            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-ink/20">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 bg-burgundy inline-block border border-ink"></span>
-                <span class="font-display font-bold uppercase text-sm text-burgundy">Banquillo Visitante (Eq. 2)</span>
-              </div>
-              <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase">
-                <span id="live-form-2" class="bg-burgundy text-cream px-1.5 py-0.5">4-3-3</span>
-                <span id="live-subs-2" class="bg-oldgold text-ink px-1.5 py-0.5 border border-ink">Cambios: 3/3</span>
+          <button id="btn-open-tactics-2" onclick="openLiveTacticsModal(2)" class="vintage-card p-3 bg-cream border-2 border-burgundy flex items-center justify-between gap-3 hover:bg-creamDark transition-colors cursor-pointer text-left">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 bg-burgundy inline-block border border-ink shrink-0"></span>
+              <div class="min-w-0">
+                <div class="font-display font-bold uppercase text-sm text-burgundy">⚙ Pizarra y Tácticas — Visitante</div>
+                <div id="live-status-2" class="font-serif italic text-[11px] text-ink/75 truncate">Pincha para ver esquema, hacer cambios o dar órdenes.</div>
               </div>
             </div>
-            <textarea id="live-order-2" rows="2" placeholder="Ej: Cambia a 5-3-2, cierra atrás y mete a Casemiro..." class="w-full p-2 border-2 border-ink bg-white/90 font-serif text-xs sm:text-sm focus:outline-none focus:border-burgundy"></textarea>
-            <div class="mt-2 flex items-center justify-between gap-2">
-              <span id="live-status-2" class="font-serif italic text-[11px] text-ink/75 truncate">Listo para dar órdenes tras cada jugada.</span>
-              <button id="btn-live-order-2" onclick="submitLiveOrder(2)" class="vintage-btn bg-burgundy text-cream px-3 py-1.5 text-xs font-bold shrink-0">
-                ⚡ Aplicar
-              </button>
+            <div class="flex items-center gap-1.5 font-display text-[11px] font-bold uppercase shrink-0">
+              <span id="live-form-2" class="bg-burgundy text-cream px-2 py-0.5">4-3-3</span>
+              <span id="live-subs-2" class="bg-oldgold text-ink px-2 py-0.5 border border-ink">Cambios: 3/3</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Campo de juego con estética de pizarra de alineación -->
@@ -800,12 +788,71 @@
               <button onclick="closeFinalStats()" class="vintage-btn bg-creamDark text-ink px-3 py-1 text-xs font-bold">
                 ◀ Volver al campo
               </button>
-              <button onclick="resetForNewMatch()" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
-                ★ Nuevo partido
+              <button id="btn-repeat-match" onclick="resetForNewMatch()" class="vintage-btn bg-oldgold text-ink px-3 py-1 text-xs font-bold">
+                ↻ Repetir partido
+              </button>
+              <button id="btn-new-cpu-match" onclick="playAgainstNewCpuTeam()" class="hidden vintage-btn bg-navy text-oldgold border-oldgold px-3 py-1 text-xs font-bold">
+                ⚔ Jugar contra otro equipo
               </button>
             </div>
           </div>
           <div id="match-stats-panel" class="p-5 bg-cream"></div>
+        </div>
+      </div>
+
+      <!-- Modal Pizarra Táctica en Vivo (Esquema, Suplentes Manuales e Instrucciones) -->
+      <div id="live-tactics-modal" onclick="if (event.target === this) closeLiveTacticsModal()" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="poster-frame w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden bg-cream">
+          <div id="live-modal-header" class="bg-navy text-cream px-4 py-3 border-b-2 border-ink flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-2.5">
+              <h3 id="live-modal-title" class="font-display font-bold uppercase tracking-wider text-base sm:text-lg">Pizarra Táctica</h3>
+              <span id="live-modal-subs" class="text-[11px] font-display uppercase bg-oldgold text-ink px-2 py-0.5 border border-ink font-bold">Cambios: 3/3</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="live-modal-formation" onchange="applyManualFormation(this.value)" class="border-2 border-ink bg-white text-ink font-display font-bold text-xs sm:text-sm px-2 py-1 focus:outline-none">
+                <option value="4-3-3">4-3-3</option>
+                <option value="4-4-2">4-4-2</option>
+                <option value="4-5-1">4-5-1</option>
+                <option value="4-2-3-1">4-2-3-1</option>
+                <option value="3-5-2">3-5-2</option>
+                <option value="3-4-3">3-4-3</option>
+                <option value="5-3-2">5-3-2</option>
+                <option value="5-4-1">5-4-1</option>
+              </select>
+              <button onclick="closeLiveTacticsModal()" class="vintage-btn bg-burgundy text-cream px-3 py-1 text-xs font-bold">✕ Cerrar</button>
+            </div>
+          </div>
+
+          <div class="p-4 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 bg-cream">
+            <!-- Dibujo del esquema (como en Alineación) -->
+            <div class="lg:col-span-7 space-y-2">
+              <div id="live-modal-selection-hint" class="text-xs font-serif italic bg-creamDark border border-ink/30 px-2.5 py-1.5 text-ink">
+                Pincha en un titular para intercambiarlo de sitio o sustituirlo por un suplente.
+              </div>
+              <div id="live-modal-pitch" class="pitch-board w-full aspect-[4/5] max-w-[440px] mx-auto overflow-hidden"></div>
+            </div>
+
+            <!-- Suplentes + Cajón de instrucciones -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+              <div class="vintage-card p-3 bg-white/80 border-2 border-ink">
+                <div class="font-display text-xs uppercase font-bold tracking-wider mb-2 text-ink">Banquillo (Suplentes)</div>
+                <div id="live-modal-bench" class="space-y-1.5"></div>
+              </div>
+
+              <div class="vintage-card p-3 bg-white/80 border-2 border-ink space-y-2">
+                <label for="live-modal-order-text" class="block font-display text-xs uppercase font-bold tracking-wider text-ink">
+                  Instrucciones al entrenador / IA
+                </label>
+                <textarea id="live-modal-order-text" rows="3" placeholder="Ej: Sube la presión tras pérdida, busca balones largos a la espalda o cierra atrás..." class="w-full p-2 border-2 border-ink bg-white font-serif text-xs sm:text-sm focus:outline-none focus:border-navy"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                  <span id="live-modal-order-status" class="font-serif italic text-[11px] text-ink/75 truncate"></span>
+                  <button id="btn-live-modal-order" onclick="submitLiveOrder(state.liveModalTeam)" class="vintage-btn bg-navy text-cream px-3 py-1.5 text-xs font-bold shrink-0">
+                    ⚡ Aplicar orden
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -876,6 +923,12 @@
         { role: 'DFC', x: 26, y: 75 }, { role: 'DFC', x: 50, y: 78 }, { role: 'DFC', x: 74, y: 75 },
         { role: 'LI', x: 14, y: 48 }, { role: 'MCD', x: 34, y: 55 }, { role: 'MCO', x: 50, y: 40 }, { role: 'MCD', x: 66, y: 55 }, { role: 'LD', x: 86, y: 48 },
         { role: 'DEL', x: 36, y: 18 }, { role: 'DEL', x: 64, y: 18 }
+      ],
+      '3-4-3': [
+        { role: 'POR', x: 50, y: 90 },
+        { role: 'DFC', x: 26, y: 75 }, { role: 'DFC', x: 50, y: 78 }, { role: 'DFC', x: 74, y: 75 },
+        { role: 'LI', x: 14, y: 48 }, { role: 'MCD', x: 38, y: 52 }, { role: 'MCO', x: 62, y: 44 }, { role: 'LD', x: 86, y: 48 },
+        { role: 'EXT', x: 18, y: 20 }, { role: 'DEL', x: 50, y: 16 }, { role: 'EXT', x: 82, y: 20 }
       ],
       '5-3-2': [
         { role: 'POR', x: 50, y: 92 },
@@ -1519,6 +1572,23 @@
       if (!all.length) return showToast('No se cargó players.js.', 'error');
 
       const neededSlots = ['POR', 'DFC', 'DFC', 'LD', 'LI', 'MCD', 'MCO', 'EXT', 'EXT', 'DEL', 'MCO', 'DFC', 'MCD', 'DEL'];
+      const hadFull1 = state.team1.length >= MAX_SQUAD;
+      const hadFull2 = state.team2.length >= MAX_SQUAD;
+
+      const getNextMissingPos = (team) => {
+        const remaining = [...neededSlots];
+        team.forEach((p) => {
+          const idx = remaining.indexOf(p.pos);
+          if (idx !== -1) {
+            remaining.splice(idx, 1);
+          } else if (remaining.length) {
+            // Si el usuario ya fichó de más en una posición, libera otro hueco
+            const extraIdx = remaining.findIndex((pos) => !['POR', 'DFC', 'LD', 'LI', 'MCD'].includes(pos));
+            remaining.splice(extraIdx !== -1 ? extraIdx : remaining.length - 1, 1);
+          }
+        });
+        return remaining[0] || 'MCO';
+      };
 
       let loops = 0;
       while ((state.team1.length < MAX_SQUAD || state.team2.length < MAX_SQUAD) && loops < 200) {
@@ -1537,8 +1607,8 @@
           const reserveMin = cheapestAvailable.reduce((sum, pr) => sum + pr, 0);
           const maxSpend = Math.max(0, state[budgetKey] - reserveMin);
 
-          // Determinar posición deseada
-          const targetPos = neededSlots[team.length] || 'MCO';
+          // Determinar la posición que realmente falta en la plantilla (priorizando POR y defensa)
+          const targetPos = getNextMissingPos(team);
           let candidates = all.filter(p => !isDrafted(p.id) && p.pos === targetPos && p.price <= maxSpend);
           if (!candidates.length) {
             candidates = all.filter(p => !isDrafted(p.id) && p.price <= maxSpend);
@@ -1558,8 +1628,8 @@
         });
       }
 
-      autoPlaceTeam(1, true);
-      autoPlaceTeam(2, true);
+      if (!hadFull1) autoPlaceTeam(1, true);
+      if (!hadFull2) autoPlaceTeam(2, true);
       refreshDraftUI();
       showToast('¡Plantillas completadas respetando posiciones!', 'success');
     }
@@ -1916,6 +1986,9 @@
           }
         };
 
+        state.preMatchTeam1 = state.team1.map(p => ({ ...p }));
+        state.preMatchTeam2 = state.team2.map(p => ({ ...p }));
+
         const response = await fetch(`${API_BASE}/partido/iniciar`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2155,6 +2228,7 @@
         case 'GOL': return { cls: 'bg-burgundy text-cream border-oldgold', icon: '⚽', label: '¡GOL!' };
         case 'PARADON': return { cls: 'bg-navy text-cream border-ink', icon: '🧤', label: 'PARADÓN' };
         case 'OCASION': return { cls: 'bg-creamDark text-ink border-ink', icon: '⚡', label: 'OCASIÓN' };
+        case 'CORTE': return { cls: 'bg-creamDark text-navy border-navy', icon: '🛡️', label: 'CORTE' };
         case 'PENALTI': return { cls: 'bg-oldgold text-ink border-burgundy', icon: '🎯', label: 'PENALTI' };
         case 'AMARILLA': return { cls: 'bg-oldgold text-ink border-ink', icon: '🟨', label: 'AMARILLA' };
         case 'ROJA': return { cls: 'bg-burgundy text-cream border-ink', icon: '🟥', label: 'ROJA' };
@@ -2193,26 +2267,143 @@
       const s1 = state.matchData?.score1 ?? lastEv?.score1 ?? 0;
       const s2 = state.matchData?.score2 ?? lastEv?.score2 ?? 0;
       const st = state.matchData?.stats;
-
-      let resultLine = `Empate (${s1}-${s2}) tras noventa minutos muy disputados.`;
-      if (s1 > s2) resultLine = `Victoria del Equipo 1 por ${s1}-${s2} ante el Equipo 2.`;
-      if (s2 > s1) resultLine = `Victoria visitante del Equipo 2 por ${s1}-${s2} frente al Equipo 1.`;
+      const t1Name = st?.team1?.name || 'Equipo 1';
+      const t2Name = st?.team2?.name || 'Equipo 2';
 
       const goalEvents = script.filter(e => e.type === 'GOL' && e.actorName);
-      const scorersLine = goalEvents.length
-        ? ` Goleadores: ${goalEvents.map(g => `${shortName(g.actorName)} (${g.minute}')`).join(', ')}.`
-        : ' Sin goles en el marcador.';
+      const saveEvents = script.filter(e => e.type === 'PARADON');
 
-      let statsLine = '';
-      if (st?.team1 && st?.team2) {
-        const p1 = st.team1.possession ?? 50;
-        const p2 = st.team2.possession ?? 50;
-        const sh1 = st.team1.shots?.total ?? 0;
-        const sh2 = st.team2.shots?.total ?? 0;
-        statsLine = ` Posesión: ${p1}% - ${p2}%. Remates totales: ${sh1} frente a ${sh2}.`;
+      // Detectar remontada o gol decisivo tardío
+      let wasT1Behind = false;
+      let wasT2Behind = false;
+      for (const ev of script) {
+        if (typeof ev.score1 === 'number' && typeof ev.score2 === 'number') {
+          if (ev.score1 < ev.score2) wasT1Behind = true;
+          if (ev.score2 < ev.score1) wasT2Behind = true;
+        }
+      }
+      const lastGoal = goalEvents.length ? goalEvents[goalEvents.length - 1] : null;
+      const lateDecider = lastGoal && lastGoal.minute >= 80 && Math.abs(s1 - s2) <= 1;
+
+      const p1 = st?.team1?.possession ?? 50;
+      const p2 = st?.team2?.possession ?? 50;
+      const sh1 = st?.team1?.shots?.total ?? 0;
+      const sh2 = st?.team2?.shots?.total ?? 0;
+      const on1 = st?.team1?.shots?.on ?? 0;
+      const on2 = st?.team2?.shots?.on ?? 0;
+      const sv1 = st?.team1?.saves ?? 0;
+      const sv2 = st?.team2?.saves ?? 0;
+      const rc1 = st?.team1?.redCards ?? 0;
+      const rc2 = st?.team2?.redCards ?? 0;
+
+      const goalsByTeam = (teamName) => goalEvents.filter(g => g.team === teamName);
+      const savesByTeam = (teamName) => saveEvents.filter(s => s.team === teamName);
+
+      const causes = [];
+      let headline = '';
+
+      if (s1 === s2) {
+        if (s1 === 0) {
+          headline = `Empate sin goles (0-0) entre ${t1Name} y ${t2Name} en un pulso muy táctico.`;
+        } else {
+          headline = `Tablas (${s1}-${s2}) entre ${t1Name} y ${t2Name} tras noventa minutos muy disputados.`;
+        }
+        if (Math.abs(p1 - p2) >= 18) {
+          const domName = p1 > p2 ? t1Name : t2Name;
+          const domPoss = Math.max(p1, p2);
+          causes.push(`${domName} llevó el peso con un ${domPoss}% de posesión, pero no logró desequilibrar el marcador`);
+        }
+        if (sv1 >= 4 || sv2 >= 4) {
+          const topGkTeam = sv1 >= sv2 ? t1Name : t2Name;
+          const topSv = Math.max(sv1, sv2);
+          const gkEv = savesByTeam(topGkTeam)[0];
+          const gkLabel = gkEv?.actorName ? shortName(gkEv.actorName) : `el portero de ${topGkTeam}`;
+          causes.push(`${gkLabel} sostuvo el empate con ${topSv} paradas de mérito`);
+        }
+        if (rc1 !== rc2) {
+          const downName = rc1 > rc2 ? t1Name : t2Name;
+          causes.push(`${downName} resistió pese a jugar en inferioridad numérica`);
+        }
+      } else {
+        const t1Won = s1 > s2;
+        const winName = t1Won ? t1Name : t2Name;
+        const loseName = t1Won ? t2Name : t1Name;
+        const pW = t1Won ? p1 : p2;
+        const shW = t1Won ? sh1 : sh2;
+        const shL = t1Won ? sh2 : sh1;
+        const onL = t1Won ? on2 : on1;
+        const svW = t1Won ? sv1 : sv2;
+        const svL = t1Won ? sv2 : sv1;
+        const rcW = t1Won ? rc1 : rc2;
+        const rcL = t1Won ? rc2 : rc1;
+        const winGoals = goalsByTeam(winName);
+        const comeback = t1Won ? wasT1Behind : wasT2Behind;
+        const diff = Math.abs(s1 - s2);
+
+        if (comeback) {
+          headline = `Remontada y victoria de ${winName} (${s1}-${s2}) ante ${loseName}.`;
+        } else if (diff >= 3) {
+          headline = `Goleada incontestable de ${winName} (${s1}-${s2}) frente a ${loseName}.`;
+        } else if (lateDecider) {
+          headline = `Triunfo agónico de ${winName} (${s1}-${s2}) decidido en el minuto ${lastGoal.minute}' ante ${loseName}.`;
+        } else {
+          headline = `Victoria de ${winName} por ${s1}-${s2} frente a ${loseName}.`;
+        }
+
+        // 1. Inferioridad numérica rival
+        if (rcL > rcW) {
+          causes.push(`la expulsión sufrida por ${loseName} terminó inclinando el campo a favor del ganador`);
+        }
+
+        // 2. Planteamiento: dominio con balón vs contragolpe/eficacia
+        const contraGoals = winGoals.filter(g => g.playType === 'CONTRA').length;
+        const aerialGoals = winGoals.filter(g => g.playType === 'CORNER' || g.playType === 'CENTRO_ALTO').length;
+        const setPieceGoals = winGoals.filter(g => g.playType === 'PENALTI' || g.playType === 'FALTA_DIRECTA').length;
+
+        if (pW >= 58 && shW >= shL + 2) {
+          causes.push(`${winName} mandó con un ${pW}% de posesión y tradujo su dominio territorial en ${shW} remates`);
+        } else if (pW <= 43) {
+          if (contraGoals >= 1) {
+            causes.push(`${winName} cedió el balón (${pW}% de posesión), resistió ordenado y golpeó con letales contragolpes`);
+          } else {
+            causes.push(`${winName} necesitó menos balón (${pW}%) pero exhibió una pegada muy superior en las áreas`);
+          }
+        } else if (shW >= shL + 4) {
+          causes.push(`${winName} generó mucho más peligro (${shW} remates frente a ${shL})`);
+        }
+
+        // 3. Vías de gol destacadas (contra, aéreo, balón parado)
+        if (contraGoals >= 2 && pW > 43) {
+          causes.push(`castigó repetidamente al contragolpe a la espalda de la zaga`);
+        } else if (aerialGoals >= 2) {
+          causes.push(`dominó el juego aéreo entre córners y centros al área`);
+        } else if (setPieceGoals >= 2) {
+          causes.push(`el balón parado fue decisivo en el marcador`);
+        }
+
+        // 4. Portero salvador o falta de puntería rival
+        if (svW >= 5 || (shL >= shW && svW >= svL + 2)) {
+          const gkEv = savesByTeam(winName)[0];
+          const gkLabel = gkEv?.actorName ? shortName(gkEv.actorName) : `el guardameta de ${winName}`;
+          causes.push(`${gkLabel} resultó clave bajo palos con ${svW} paradas`);
+        } else if (shL >= shW + 2 && onL > 0) {
+          causes.push(`${loseName} remató más (${shL} veces) pero careció de acierto en la definición`);
+        }
       }
 
-      return `${resultLine}${scorersLine}${statsLine}`;
+      const causesLine = causes.length
+        ? ` Claves: ${causes.slice(0, 3).join('; ')}.`
+        : '';
+
+      const scorersLine = goalEvents.length
+        ? ` Goleadores: ${goalEvents.map(g => `${shortName(g.actorName)} (${g.minute}')`).join(', ')}.`
+        : '';
+
+      const statsLine = st?.team1 && st?.team2
+        ? ` (${p1}%-${p2}% posesión · ${sh1}-${sh2} remates).`
+        : '';
+
+      return `${headline}${causesLine}${scorersLine}${statsLine}`;
     }
 
     function renderLatestPlay() {
@@ -2365,7 +2556,9 @@
             <p class="font-serif text-sm text-ink leading-snug">
               ${escapeHtml(textToShow)}
             </p>
-            ${ev.assistName ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Asistencia: ${escapeHtml(ev.assistName)}</div>` : ''}
+            ${Array.isArray(ev.context?.chain) && ev.context.chain.length >= 3
+              ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Combinación: ${ev.context.chain.map(c => escapeHtml(shortName(c.name))).join(' → ')}</div>`
+              : (ev.assistName ? `<div class="font-display text-[11px] uppercase text-navy mt-1">Asistencia: ${escapeHtml(ev.assistName)}</div>` : '')}
           </div>
         `;
       }).join('');
@@ -2396,6 +2589,14 @@
       }
       if (statsView) {
         statsView.classList.toggle('hidden', !(finished && state.showFinalStats));
+      }
+      const btnRepeat = document.getElementById('btn-repeat-match');
+      const btnNewCpu = document.getElementById('btn-new-cpu-match');
+      if (btnRepeat) {
+        btnRepeat.textContent = state.gameMode === '1p' ? '↻ Repetir partido' : '★ Nuevo partido';
+      }
+      if (btnNewCpu) {
+        btnNewCpu.classList.toggle('hidden', state.gameMode !== '1p');
       }
 
       if (!finished) {
@@ -2470,6 +2671,213 @@
       if (f2) f2.textContent = state.formation2;
       if (s1) s1.textContent = `Cambios: ${liveState.team1?.subsLeft ?? 0}/3`;
       if (s2) s2.textContent = `Cambios: ${liveState.team2?.subsLeft ?? 0}/3`;
+      state.liveSubsLeft = {
+        1: liveState.team1?.subsLeft ?? 0,
+        2: liveState.team2?.subsLeft ?? 0
+      };
+      state.liveSentOff = {
+        1: new Set(liveState.team1?.sentOff || []),
+        2: new Set(liveState.team2?.sentOff || [])
+      };
+      if (state.liveModalTeam) {
+        renderLiveTacticsModal();
+      }
+    }
+
+    function openLiveTacticsModal(teamNum) {
+      if (!state.liveMatchId) return showToast('Inicia un partido primero.', 'error');
+      if (state.gameMode === '1p' && teamNum === 2) {
+        return showToast('La táctica del visitante la gestiona la CPU.', 'info');
+      }
+      stopAutoPlay();
+      state.liveModalTeam = teamNum;
+      state.liveModalSelection = null;
+      const modal = document.getElementById('live-tactics-modal');
+      if (modal) modal.classList.remove('hidden');
+      renderLiveTacticsModal();
+    }
+
+    function closeLiveTacticsModal() {
+      const modal = document.getElementById('live-tactics-modal');
+      if (modal) modal.classList.add('hidden');
+      state.liveModalTeam = null;
+      state.liveModalSelection = null;
+    }
+
+    function renderLiveTacticsModal() {
+      const teamNum = state.liveModalTeam;
+      if (!teamNum) return;
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const formName = teamNum === 1 ? state.formation1 : state.formation2;
+      const subsLeft = state.liveSubsLeft?.[teamNum] ?? 0;
+      const slots = FORMATIONS[formName] || FORMATIONS['4-3-3'];
+      const colorBg = teamNum === 1 ? 'bg-navy' : 'bg-burgundy';
+
+      const header = document.getElementById('live-modal-header');
+      const title = document.getElementById('live-modal-title');
+      const subsBadge = document.getElementById('live-modal-subs');
+      const formSel = document.getElementById('live-modal-formation');
+      const hint = document.getElementById('live-modal-selection-hint');
+      const pitch = document.getElementById('live-modal-pitch');
+      const benchEl = document.getElementById('live-modal-bench');
+      const orderBtn = document.getElementById('btn-live-modal-order');
+
+      if (header) {
+        header.classList.remove('bg-navy', 'bg-burgundy');
+        header.classList.add(colorBg);
+      }
+      if (orderBtn) {
+        orderBtn.classList.remove('bg-navy', 'bg-burgundy');
+        orderBtn.classList.add(colorBg);
+      }
+      if (title) title.textContent = teamNum === 1 ? 'Pizarra Táctica — Local' : 'Pizarra Táctica — Visitante';
+      if (subsBadge) subsBadge.textContent = `Cambios: ${subsLeft}/3`;
+      if (formSel) formSel.value = formName;
+
+      const sel = state.liveModalSelection;
+      if (hint) {
+        if (sel && team[sel.index]) {
+          const selP = team[sel.index];
+          hint.innerHTML = `Seleccionado: <strong>${escapeHtml(selP.name)}</strong> (${sel.isBench ? 'Suplente' : 'Titular'}) — pincha en otro jugador para ${sel.isBench ? 'sustituir' : 'intercambiar o sustituir'}. <button onclick="state.liveModalSelection=null;renderLiveTacticsModal();" class="underline font-bold ml-1">Cancelar</button>`;
+        } else {
+          hint.textContent = 'Pincha en un titular para intercambiarlo de sitio o sustituirlo por un suplente.';
+        }
+      }
+
+      if (pitch) {
+        const sentOffSet = state.liveSentOff?.[teamNum] || new Set();
+        let html = renderPitchLines();
+        slots.forEach((slot, idx) => {
+          const p = team[idx];
+          if (!p) return;
+          const isSentOff = sentOffSet.has(p.id);
+          const isSelected = sel && !sel.isBench && sel.index === idx;
+          html += `
+            <button
+              onclick="selectLiveModalPlayer(${idx}, false)"
+              style="left:${slot.x}%; top:${slot.y}%;"
+              class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer transition-transform hover:scale-105 z-10 ${isSelected ? 'selected-slot' : ''} ${isSentOff ? 'opacity-50' : ''}">
+              <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-full ${isSentOff ? 'bg-burgundy/80' : colorBg} text-cream border-2 ${isSentOff ? 'border-red-500' : isSelected ? 'border-oldgold' : 'border-cream'} flex flex-col items-center justify-center shadow-[2px_2px_0_#1A1612]">
+                <span class="font-display font-bold text-[10px] sm:text-[11px] leading-none">${isSentOff ? '🟥' : p.ovr}</span>
+                <span class="font-display text-[8px] sm:text-[9px] text-oldgold leading-none">${slot.role}</span>
+              </div>
+              <div class="mt-0.5 bg-ink/90 text-cream font-display text-[8.5px] sm:text-[10px] uppercase font-bold px-1 sm:px-1.5 py-0.2 rounded-sm whitespace-nowrap border border-cream/40">
+                ${shortName(p.name)}
+              </div>
+            </button>
+          `;
+        });
+        pitch.innerHTML = html;
+      }
+
+      if (benchEl) {
+        const subs = team.slice(11);
+        benchEl.innerHTML = subs.map((p, sIdx) => {
+          const realIdx = 11 + sIdx;
+          const isSelected = sel && sel.isBench && sel.index === realIdx;
+          return `
+            <button onclick="selectLiveModalPlayer(${realIdx}, true)" class="w-full flex items-center justify-between px-2.5 py-1.5 bg-white border-2 ${isSelected ? 'border-oldgold bg-creamDark' : 'border-ink'} text-left cursor-pointer hover:bg-creamDark">
+              <div class="min-w-0">
+                <span class="inline-block font-display text-[10px] font-bold ${colorBg} text-cream px-1 mr-1">${p.pos}</span>
+                <span class="font-display font-bold text-xs uppercase truncate">${escapeHtml(p.name)}</span>
+              </div>
+              <span class="font-display font-bold text-xs text-burgundy ml-1">${p.ovr}</span>
+            </button>
+          `;
+        }).join('') || `<div class="text-xs font-serif italic text-ink/60">Sin suplentes disponibles</div>`;
+      }
+    }
+
+    async function selectLiveModalPlayer(idx, isBench) {
+      const teamNum = state.liveModalTeam;
+      if (!teamNum || state.liveFinished || state.liveBusy) return;
+      const team = teamNum === 1 ? state.team1 : state.team2;
+      const targetPlayer = team[idx];
+      if (!targetPlayer) return;
+      if (!isBench && state.liveSentOff?.[teamNum]?.has(targetPlayer.id)) {
+        return showToast('No puedes sustituir ni mover a un jugador expulsado.', 'error');
+      }
+      const sel = state.liveModalSelection;
+
+      if (!sel) {
+        state.liveModalSelection = { index: idx, isBench };
+        renderLiveTacticsModal();
+        return;
+      }
+      if (sel.index === idx) {
+        state.liveModalSelection = null;
+        renderLiveTacticsModal();
+        return;
+      }
+
+      const pA = team[sel.index];
+      const pB = team[idx];
+      if (!pA || !pB) return;
+
+      // Suplente <-> Suplente no hace nada
+      if (sel.isBench && isBench) {
+        state.liveModalSelection = { index: idx, isBench: true };
+        renderLiveTacticsModal();
+        return;
+      }
+
+      state.liveModalSelection = null;
+      if (!sel.isBench && !isBench) {
+        await sendManualLiveChange(teamNum, {
+          swaps: [{ idA: pA.id, idB: pB.id }],
+          summary: `Cambio de posición: ${shortName(pA.name)} ↔ ${shortName(pB.name)}.`
+        });
+      } else {
+        const outP = sel.isBench ? pB : pA;
+        const inP = sel.isBench ? pA : pB;
+        if ((state.liveSubsLeft?.[teamNum] ?? 0) <= 0) {
+          return showToast('No quedan cambios disponibles.', 'error');
+        }
+        await sendManualLiveChange(teamNum, {
+          substitutions: [{ outId: outP.id, inId: inP.id }],
+          summary: `Sustitución: entra ${shortName(inP.name)} por ${shortName(outP.name)}.`
+        });
+      }
+    }
+
+    async function applyManualFormation(newForm) {
+      const teamNum = state.liveModalTeam;
+      if (!teamNum || state.liveFinished || state.liveBusy) return;
+      const curForm = teamNum === 1 ? state.formation1 : state.formation2;
+      if (newForm === curForm) return;
+      await sendManualLiveChange(teamNum, {
+        formation: newForm,
+        summary: `Cambio de esquema a ${newForm}.`
+      });
+    }
+
+    async function sendManualLiveChange(teamNum, manual) {
+      if (!state.liveMatchId || state.liveBusy) return;
+      state.liveBusy = true;
+      try {
+        const res = await fetch(`${API_BASE}/partido/orden`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ matchId: state.liveMatchId, teamNum, manual }),
+          signal: AbortSignal.timeout(10000)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+
+        syncLiveState(data.state);
+        state.eventIndex = Math.max(0, (state.matchData?.matchScript?.length || 1) - 1);
+        const statusEl = document.getElementById(`live-status-${teamNum}`);
+        if (statusEl) statusEl.textContent = data.event?.text || manual.summary || 'Cambio aplicado.';
+        renderMatchCanvas();
+        renderMatchFeed();
+        renderMatchStats();
+        showToast(data.event?.text || manual.summary || 'Cambio aplicado.', 'gold');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'No se pudo aplicar el cambio.', 'error');
+      } finally {
+        state.liveBusy = false;
+      }
     }
 
     async function submitLiveOrder(teamNum) {
@@ -2477,9 +2885,10 @@
       if (state.liveFinished) return showToast('El partido ya ha terminado.', 'info');
       if (state.liveBusy) return;
 
-      const input = document.getElementById(`live-order-${teamNum}`);
-      const btn = document.getElementById(`btn-live-order-${teamNum}`);
-      const statusEl = document.getElementById(`live-status-${teamNum}`);
+      const input = document.getElementById('live-modal-order-text') || document.getElementById(`live-order-${teamNum}`);
+      const btn = document.getElementById('btn-live-modal-order') || document.getElementById(`btn-live-order-${teamNum}`);
+      const statusEl = document.getElementById('live-modal-order-status') || document.getElementById(`live-status-${teamNum}`);
+      const barStatus = document.getElementById(`live-status-${teamNum}`);
       const orderText = (input?.value || '').trim();
       if (!orderText) return showToast('Escribe una orden táctica o cambio.', 'error');
 
@@ -2502,6 +2911,7 @@
         state.eventIndex = Math.max(0, (state.matchData?.matchScript?.length || 1) - 1);
         if (input) input.value = '';
         if (statusEl) statusEl.textContent = data.event?.text || 'Orden aplicada.';
+        if (barStatus) barStatus.textContent = data.event?.text || 'Orden aplicada.';
 
         renderMatchCanvas();
         renderMatchFeed();
@@ -2513,7 +2923,7 @@
         showToast(err.message || 'No se pudo aplicar la orden.', 'error');
       } finally {
         state.liveBusy = false;
-        if (btn) { btn.disabled = false; btn.textContent = '⚡ Aplicar'; }
+        if (btn) { btn.disabled = false; btn.textContent = '⚡ Aplicar orden'; }
       }
     }
 
@@ -2704,9 +3114,10 @@
       if (btn) btn.textContent = '▶ Auto-play';
     }
 
-    function resetForNewMatch() {
+    function clearLiveMatchState() {
       stopAutoPlay();
       closeHistoryModal();
+      closeLiveTacticsModal();
       state.matchData = null;
       state.liveMatchId = null;
       state.liveFinished = false;
@@ -2726,7 +3137,30 @@
       if (o2) o2.value = '';
       if (st1) st1.textContent = 'Listo para dar órdenes tras cada jugada.';
       if (st2) st2.textContent = state.gameMode === '1p' ? '🤖 La CPU dirige su banquillo automáticamente.' : 'Listo para dar órdenes tras cada jugada.';
+    }
+
+    function resetForNewMatch() {
+      clearLiveMatchState();
+      if (Array.isArray(state.preMatchTeam1) && state.preMatchTeam1.length) {
+        state.team1 = state.preMatchTeam1.map(p => ({ ...p }));
+      }
+      if (Array.isArray(state.preMatchTeam2) && state.preMatchTeam2.length) {
+        state.team2 = state.preMatchTeam2.map(p => ({ ...p }));
+      }
       goToPhase(1);
+    }
+
+    function playAgainstNewCpuTeam() {
+      if (state.gameMode !== '1p') return resetForNewMatch();
+      clearLiveMatchState();
+      if (Array.isArray(state.preMatchTeam1) && state.preMatchTeam1.length) {
+        state.team1 = state.preMatchTeam1.map(p => ({ ...p }));
+      }
+      state.team2 = [];
+      state.budget2 = 3000000;
+      autoCompleteDraft();
+      goToPhase(2);
+      showToast('¡Nuevo rival CPU generado! Revisa tu alineación.', 'gold');
     }
 
     // =========================================================

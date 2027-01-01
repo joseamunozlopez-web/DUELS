@@ -96,9 +96,14 @@ function buildNarrationPrompt(matchData) {
 
   script.forEach((ev) => {
     const ctx = ev.context || {};
-    [ev.actorId, ev.assistId, ev.shooterId, ctx.gkId, ctx.assistId].forEach((id) => {
+    [ev.actorId, ev.assistId, ev.shooterId, ctx.gkId, ctx.assistId, ctx.presserId, ctx.defenderId].forEach((id) => {
       if (id !== null && id !== undefined) involvedIds.add(String(id));
     });
+    if (Array.isArray(ctx.chain)) {
+      ctx.chain.forEach((c) => {
+        if (c && c.id !== null && c.id !== undefined) involvedIds.add(String(c.id));
+      });
+    }
   });
 
   const jugadoresImplicados = {};
@@ -145,6 +150,10 @@ function buildNarrationPrompt(matchData) {
       strikeDetail: ctx.strikeDetail ?? null,
       fatiguePct: ctx.fatiguePct ?? null,
       manDown: ctx.manDown ?? null,
+      ...(Array.isArray(ctx.chain) ? { chain: ctx.chain } : {}),
+      ...(ctx.presserName ? { presserName: ctx.presserName } : {}),
+      ...(ctx.defenderName ? { defenderName: ctx.defenderName } : {}),
+      ...(ctx.targetName ? { targetName: ctx.targetName } : {}),
       ...(ctx.penaltyPhase ? { penaltyPhase: ctx.penaltyPhase } : {}),
       ...(typeof ctx.foulerYellowsBefore === 'number' ? { foulerYellowsBefore: ctx.foulerYellowsBefore } : {})
     };
@@ -169,7 +178,12 @@ REGLAS OBLIGATORIAS:
    - DOSIFICACIÓN OBLIGATORIA: NO repitas ni menciones esas órdenes concretas en todas las jugadas. Incorpóralas de forma orgánica solo en unas pocas acciones clave (2 o 3 momentos del partido como máximo) donde realmente encajen con los protagonistas o el tipo de jugada.
 5. CONTINUIDAD SIN SPOILERS: Puedes enlazar con lo que ya pasó ANTES en el partido (ej.: segunda amarilla, doblete, respuesta inmediata, revancha tras un paradón previo, empate o remontada según "scoreBefore" -> "scoreAfter"). PROHIBIDO hacer spoilers de jugadas futuras (en el min 15 no sabes cómo acabará el partido).
    - PENALTIS EN DOS PARTES: Cuando veas un evento con "type": "PENALTI" ("penaltyPhase": "AVISO"), narra únicamente la señalización de la pena máxima y la máxima tensión previa en el área ante el portero, SIN nombrar ni suponer qué jugador lanzará el penalti (el entrenador aún puede elegirlo) y SIN revelar si será gol, parada o fallo. En la jugada siguiente ("playType": "PENALTI", "penaltyPhase": "RESULTADO"), narra la carrera, el lanzamiento del tirador indicado y el desenlace exacto.
-6. RITMO Y ESTILO: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION, AMARILLA y PENALTI (aviso). Evita repetir las mismas muletillas entre jugadas seguidas.
+6. RITMO Y VARIEDAD: En español natural y emocionante. Sin emojis ni markdown. 2-4 frases potentes para GOL, ROJA y PARADON; 1-2 frases ágiles para OCASION, CORTE, AMARILLA y PENALTI (aviso). Evita repetir las mismas muletillas entre jugadas seguidas.
+   - Si "playType" es "JUGADA_INDIVIDUAL", nárralo como una acción personal/slalom de un solo jugador sin asistente.
+   - Si "playType" es "JUGADA_CORAL" y hay "chain", DEBES nombrar explícitamente en tu narración a TODOS los jugadores de "chain" en orden (ej. triangulación/pared entre todos ellos hasta el remate).
+   - Si "playType" es "TIRO_LEJANO", destácalo como un disparo desde fuera del área.
+   - Si "playType" es "ROBO_PRESION", DEBES nombrar a "presserName" robando arriba tras la presión y cómo conecta con el rematador (o con toda la "chain" si la hay).
+   - Si "type" es "CORTE", narra la anticipación o entrada salvadora del defensor ("actorName") frenando a "targetName" antes del disparo.
 7. FORMATO JSON ESTRICTO: Responde únicamente con {"narrations":[{"index":0,"text":"..."}]} incluyendo exactamente una entrada por cada jugada y manteniendo el mismo "index".`;
 
   const prompt = `Redacta la narración emocionante jugada a jugada para este partido. Ten en cuenta las órdenes específicas de "tacticText" solo en las jugadas clave donde encajen de forma natural, sin repetirlas en todas:\n${JSON.stringify({ equipos, jugadoresImplicados, jugadas })}`;
@@ -182,8 +196,8 @@ REGLAS OBLIGATORIAS:
 // =========================================================
 const CONFIG = {
   // Ritmo y número de jugadas de ataque por partido (separado de tarjetas)
-  minPlays: 13,
-  maxPlays: 17, // exclusivo -> 13..16 jugadas de ataque
+  minPlays: 15,
+  maxPlays: 19, // exclusivo -> 15..18 lances (incluyendo cortes defensivos sin tiro)
   tempoPressWeight: 1.4, // +jugadas si ambos presionan mucho
   tempoDirectWeight: 1.0, // +jugadas si ambos juegan muy directo
   tempoLowBlockPenalty: 1.5, // -jugadas si ambos se encierran en bloque bajo
@@ -204,6 +218,10 @@ const CONFIG = {
     BANDA: 0.21,
     CONTRA: 0.23,
     CENTRO_ALTO: 0.22,
+    JUGADA_INDIVIDUAL: 0.22,
+    JUGADA_CORAL: 0.25,
+    TIRO_LEJANO: 0.14,
+    ROBO_PRESION: 0.24,
     CORNER: 0.16,
     FALTA_DIRECTA: 0.14,
     PENALTI: 0.76
@@ -213,10 +231,15 @@ const CONFIG = {
     BANDA: 0.35,
     CONTRA: 0.35,
     CENTRO_ALTO: 0.33,
+    JUGADA_INDIVIDUAL: 0.34,
+    JUGADA_CORAL: 0.34,
+    TIRO_LEJANO: 0.40,
+    ROBO_PRESION: 0.34,
     CORNER: 0.32,
     FALTA_DIRECTA: 0.42,
     PENALTI: 0.16
   },
+  corteBaseProb: 0.13, // probabilidad base de corte defensivo antes del tiro en jugada abierta
   goalProbMin: 0.06,
   goalProbMax: 0.68,
   saveProbMin: 0.14,
@@ -239,9 +262,9 @@ const CONFIG = {
   freeKickAggWeight: 0.022,
 
   // Córners
-  cornerBase: 0.12,
-  cornerCrossWeight: 0.09,
-  cornerLowBlockBonus: 0.05, // encerrarse atrás concede más córners
+  cornerBase: 0.095,
+  cornerCrossWeight: 0.08,
+  cornerLowBlockBonus: 0.04, // encerrarse atrás concede más córners
 
   // Cansancio desde el minuto 60
   fatigueStartMin: 60,
@@ -696,7 +719,7 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics, entryMinutes = {}) 
   };
 }
 
-function pickPlayType(attTac, defTac) {
+function pickPlayType(attTac, defTac, attOrders = null) {
   const r = Math.random();
 
   // Los penaltis y faltas directas dependen de la agresividad defensiva del rival
@@ -712,17 +735,79 @@ function pickPlayType(attTac, defTac) {
     CONFIG.cornerBase + attTac.crosses * CONFIG.cornerCrossWeight + lowBlockFactor * CONFIG.cornerLowBlockBonus;
   if (r < penChance + fkChance + cornerChance) return 'CORNER';
 
-  const wDirect = 0.22 + attTac.directness * 1.15;
-  const wWidth = 0.24 + attTac.width * 1.25;
-  const wCenter = 0.44 + attTac.possession * 0.90;
-  const total = wDirect + wWidth + wCenter;
-  const pick = Math.random() * total;
+  const wDirect = 0.16 + attTac.directness * 0.85;
+  const wWidth = 0.16 + attTac.width * 0.85;
+  const wCenter = 0.20 + attTac.possession * 0.35;
+  const wSolo = 0.22 + (1 - attTac.possession) * 0.18;
+  const wCoral = 0.34 + attTac.possession * 0.65;
+  const wLongShot = 0.18 + (attOrders?.longShotFocus ? 0.24 : 0) + lowBlockFactor * 0.18;
+  const wPressSteal = 0.14 + Math.max(0, attTac.press - 0.3) * 0.55;
+  const total = wDirect + wWidth + wCenter + wSolo + wCoral + wLongShot + wPressSteal;
+  let pick = Math.random() * total;
 
-  if (pick < wDirect) return 'CONTRA';
-  if (pick < wDirect + wWidth) {
-    return Math.random() < attTac.crosses ? 'CENTRO_ALTO' : 'BANDA';
+  if ((pick -= wDirect) < 0) return 'CONTRA';
+  if ((pick -= wWidth) < 0) return Math.random() < attTac.crosses ? 'CENTRO_ALTO' : 'BANDA';
+  if ((pick -= wCenter) < 0) return 'CENTRO';
+  if ((pick -= wSolo) < 0) return 'JUGADA_INDIVIDUAL';
+  if ((pick -= wCoral) < 0) return 'JUGADA_CORAL';
+  if ((pick -= wLongShot) < 0) return 'TIRO_LEJANO';
+  return 'ROBO_PRESION';
+}
+
+function pickDefender(players, sentOffIds, orders = null) {
+  const candidates = getOutfield(players, sentOffIds);
+  const markers = new Set((orders?.manMarkings || []).map((m) => m.markerId));
+  const weighted = candidates.map((p) => {
+    const pos = getAssignedPos(p);
+    const posWeight = pos === 'DFC' ? 4.8 : pos === 'MCD' ? 3.8 : ['LD', 'LI'].includes(pos) ? 3.0 : pos === 'MC' ? 1.8 : 0.6;
+    const defSkill =
+      (getStat(p, 'interceptions', 'def', 72) * 0.38 +
+        getStat(p, 'defAwareness', 'def', 72) * 0.34 +
+        getStat(p, 'standingTackle', 'def', 72) * 0.28) *
+      getPositionMultiplier(p);
+    const markMult = markers.has(String(p.id)) ? 1.4 : 1.0;
+    return { player: p, weight: Math.max(0.2, posWeight * (0.6 + (defSkill - 60) / 50) * markMult) };
+  });
+  return pickWeighted(weighted);
+}
+
+function pickPresser(players, shooter, sentOffIds) {
+  const candidates = getOutfield(players, sentOffIds).filter((p) => p.id !== shooter.id);
+  if (!candidates.length) return null;
+  const weighted = candidates.map((p) => {
+    const pos = getAssignedPos(p);
+    const posWeight = ['MCD', 'DEL', 'EXT'].includes(pos) ? 3.2 : ['MCO', 'MC'].includes(pos) ? 2.6 : 1.0;
+    const pressSkill =
+      getStat(p, 'interceptions', 'def', 70) * 0.35 +
+      getStat(p, 'acceleration', 'rit', 75) * 0.35 +
+      getStat(p, 'aggression', 'fis', 72) * 0.30;
+    return { player: p, weight: Math.max(0.2, posWeight * (0.6 + (pressSkill - 60) / 50)) };
+  });
+  return pickWeighted(weighted);
+}
+
+function pickChainPassers(players, shooter, sentOffIds, orders = null) {
+  const candidates = getOutfield(players, sentOffIds).filter((p) => p.id !== shooter.id);
+  if (candidates.length < 2) return candidates;
+  const playmakers = orders?.playmakers || [];
+  const pickOne = (pool) => {
+    const weighted = pool.map((p) => {
+      const pos = getAssignedPos(p);
+      const posWeight = ['MCO', 'MC', 'MCD'].includes(pos) ? 4.2 : ['EXT', 'LD', 'LI'].includes(pos) ? 2.5 : 1.0;
+      const passSkill = getStat(p, 'shortPassing', 'pas', 75) * 0.55 + getStat(p, 'vision', 'pas', 75) * 0.45;
+      const pmMult = playmakers.includes(String(p.id)) ? 1.65 : 1.0;
+      return { player: p, weight: Math.max(0.2, (posWeight + (passSkill - 70) / 25) * pmMult) };
+    });
+    return pickWeighted(weighted);
+  };
+  const first = pickOne(candidates);
+  const second = pickOne(candidates.filter((p) => p.id !== first.id));
+  const pool3 = candidates.filter((p) => p.id !== first.id && p.id !== second.id);
+  if (pool3.length && Math.random() < 0.40) {
+    const third = pickOne(pool3);
+    return [first, second, third];
   }
-  return 'CENTRO';
+  return [first, second];
 }
 
 function pickShooter(players, playType, recentActors, sentOffIds, orders = null) {
@@ -767,6 +852,18 @@ function pickShooter(players, playType, recentActors, sentOffIds, orders = null)
       else if (pos === 'EXT') baseWeight = 2.4;
       else if (pos === 'MCO') baseWeight = 1.8;
       else baseWeight = 0.5;
+    } else if (playType === 'JUGADA_INDIVIDUAL') {
+      if (pos === 'EXT') baseWeight = 5.8;
+      else if (pos === 'MCO') baseWeight = 4.6;
+      else if (pos === 'DEL') baseWeight = 4.4;
+      else if (['LD', 'LI'].includes(pos)) baseWeight = 1.6;
+      else baseWeight = 0.8;
+    } else if (playType === 'TIRO_LEJANO') {
+      if (pos === 'MCO') baseWeight = 5.2;
+      else if (pos === 'MCD') baseWeight = 3.2;
+      else if (pos === 'DEL' || pos === 'EXT') baseWeight = 3.8;
+      else if (['LD', 'LI'].includes(pos)) baseWeight = 1.8;
+      else baseWeight = 0.6;
     } else if (playType === 'BANDA' || playType === 'CONTRA') {
       if (pos === 'DEL') baseWeight = 5.2;
       else if (pos === 'EXT') baseWeight = 4.8;
@@ -782,8 +879,14 @@ function pickShooter(players, playType, recentActors, sentOffIds, orders = null)
     }
 
     const isAerial = playType === 'CORNER' || playType === 'CENTRO_ALTO';
+    const isSolo = playType === 'JUGADA_INDIVIDUAL';
+    const isLongShot = playType === 'TIRO_LEJANO';
     // En juego aéreo, los equipos buscan claramente a sus mejores cabeceadores / torres; en abierto, desmarque + definición
-    const openPlayFinish = getStat(p, 'attPosition', 'tir', 75) * 0.50 + getStat(p, 'finishing', 'tir', 75) * 0.50;
+    const openPlayFinish = isSolo
+      ? getStat(p, 'dribbling', 'reg', 75) * 0.45 + getStat(p, 'agility', 'reg', 75) * 0.30 + getStat(p, 'finishing', 'tir', 75) * 0.25
+      : isLongShot
+      ? getStat(p, 'longShots', 'tir', 75) * 0.55 + getStat(p, 'shotPower', 'tir', 75) * 0.45
+      : getStat(p, 'attPosition', 'tir', 75) * 0.50 + getStat(p, 'finishing', 'tir', 75) * 0.50;
     const finishBonus = isAerial
       ? Math.max(-0.5, (getAerialRating(p) - 70) / 10)
       : (openPlayFinish - 70) / 28;
@@ -810,9 +913,18 @@ function pickShooter(players, playType, recentActors, sentOffIds, orders = null)
 }
 
 function pickAssister(players, shooter, playType, sentOffIds, orders = null) {
-  if (playType === 'PENALTI' || playType === 'FALTA_DIRECTA') return null;
+  if (
+    playType === 'PENALTI' ||
+    playType === 'FALTA_DIRECTA' ||
+    playType === 'JUGADA_INDIVIDUAL' ||
+    playType === 'JUGADA_CORAL' ||
+    playType === 'ROBO_PRESION'
+  ) {
+    return null;
+  }
 
-  const noAssistProb = playType === 'CENTRO' ? 0.35 : playType === 'CONTRA' ? 0.30 : 0.10;
+  const noAssistProb =
+    playType === 'TIRO_LEJANO' ? 0.65 : playType === 'CENTRO' ? 0.35 : playType === 'CONTRA' ? 0.30 : 0.10;
   if (Math.random() < noAssistProb) return null;
 
   const candidates = getOutfield(players, sentOffIds).filter((p) => p.id !== shooter.id);
@@ -987,6 +1099,7 @@ const FORMATION_ROLES = {
   '4-5-1': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'EXT', 'MCD', 'MCO', 'MCD', 'EXT', 'DEL'],
   '4-2-3-1': ['POR', 'LI', 'DFC', 'DFC', 'LD', 'MCD', 'MCD', 'EXT', 'MCO', 'EXT', 'DEL'],
   '3-5-2': ['POR', 'DFC', 'DFC', 'DFC', 'LI', 'MCD', 'MCO', 'MCO', 'LD', 'DEL', 'DEL'],
+  '3-4-3': ['POR', 'DFC', 'DFC', 'DFC', 'LI', 'MCD', 'MCO', 'LD', 'EXT', 'DEL', 'EXT'],
   '5-3-2': ['POR', 'LI', 'DFC', 'DFC', 'DFC', 'LD', 'MCD', 'MCO', 'MCD', 'DEL', 'DEL'],
   '5-4-1': ['POR', 'LI', 'DFC', 'DFC', 'DFC', 'LD', 'EXT', 'MCD', 'MCO', 'EXT', 'DEL']
 };
@@ -1063,7 +1176,8 @@ function serializeLiveState(match) {
       tactics: match.team1.tactics,
       subsLeft: match.team1.subsLeft,
       players: match.team1.players,
-      bench: match.team1.bench
+      bench: match.team1.bench,
+      sentOff: Array.from(match.sentOff1)
     },
     team2: {
       name: match.team2.name,
@@ -1072,7 +1186,8 @@ function serializeLiveState(match) {
       tactics: match.team2.tactics,
       subsLeft: match.team2.subsLeft,
       players: match.team2.players,
-      bench: match.team2.bench
+      bench: match.team2.bench,
+      sentOff: Array.from(match.sentOff2)
     },
     stats: match.stats,
     playersById: match.playersById,
@@ -1340,7 +1455,7 @@ function simulateLiveSlot(match) {
     const attEntries = isTeam1Attacking ? match.entryMinutes1 : match.entryMinutes2;
     const defEntries = isTeam1Attacking ? match.entryMinutes2 : match.entryMinutes1;
 
-    const playType = pickPlayType(attTac, defTac);
+    const playType = pickPlayType(attTac, defTac, attTeam.orders);
     if (playType === 'PENALTI') {
       const gk = defEval.gk;
       match.pendingPenalty = {
@@ -1378,12 +1493,40 @@ function simulateLiveSlot(match) {
     if (playType === 'CORNER') attStats.corners += 1;
 
     const shooter = pickShooter(attTeam.players, playType, recentActors, attSentOff, attTeam.orders);
-    const assister = pickAssister(attTeam.players, shooter, playType, attSentOff, attTeam.orders);
+    const chainPassers =
+      playType === 'JUGADA_CORAL' ? pickChainPassers(attTeam.players, shooter, attSentOff, attTeam.orders) : [];
+    const presser = playType === 'ROBO_PRESION' ? pickPresser(attTeam.players, shooter, attSentOff) : null;
+    let assister = null;
+    if (playType === 'JUGADA_CORAL') {
+      assister = chainPassers[chainPassers.length - 1] || null;
+    } else if (playType === 'ROBO_PRESION') {
+      if (presser && Math.random() < 0.65) {
+        const extraPasser = pickAssister(
+          attTeam.players.filter((p) => p.id !== presser.id),
+          shooter,
+          'CENTRO',
+          attSentOff,
+          attTeam.orders
+        );
+        if (extraPasser) {
+          chainPassers.push(presser, extraPasser);
+          assister = extraPasser;
+        } else {
+          assister = presser;
+        }
+      } else {
+        assister = presser;
+      }
+    } else {
+      assister = pickAssister(attTeam.players, shooter, playType, attSentOff, attTeam.orders);
+    }
     const fatigue = getFatigueMultiplier(shooter, minute, attTac.press, attEntries[shooter.id] || 0);
     const shooterPosMult = getPositionMultiplier(shooter);
 
     let goalProb = CONFIG.baseGoalProb[playType] ?? 0.21;
     let saveProb = CONFIG.baseSaveProb[playType] ?? 0.35;
+    let attackPower = 0;
+    let defendPower = 0;
 
     if (playType === 'FALTA_DIRECTA') {
       const fkAttack =
@@ -1396,8 +1539,6 @@ function simulateLiveSlot(match) {
       goalProb = clamp(CONFIG.baseGoalProb.FALTA_DIRECTA + fkDiff * 0.007, 0.04, 0.34);
       saveProb = clamp(CONFIG.baseSaveProb.FALTA_DIRECTA - fkDiff * 0.003, 0.22, 0.55);
     } else {
-      let attackPower = 0;
-      let defendPower = 0;
       const lowBlockDef = clamp(0.5 - defTac.defLine, 0, 0.5) * 2;
       const highLineDef = clamp(defTac.defLine - 0.5, 0, 0.5) * 2;
       const latePressure = minute >= 75 ? (getStat(shooter, 'composure', 'reg', 75) - 75) * 0.08 : 0;
@@ -1456,6 +1597,53 @@ function simulateLiveSlot(match) {
           assistCrossBonus +
           latePressure;
         defendPower = defEval.defense * 0.50 + defEval.gkSave * 0.50 + lowBlockDef * CONFIG.lowBlockBandDefBonus;
+      } else if (playType === 'JUGADA_INDIVIDUAL') {
+        attackPower =
+          (getStat(shooter, 'dribbling', 'reg', 75) * 0.34 +
+            getStat(shooter, 'agility', 'reg', 75) * 0.22 +
+            getStat(shooter, 'finishing', 'tir', 75) * 0.24 +
+            getStat(shooter, 'acceleration', 'rit', 75) * 0.20) *
+            fatigue *
+            shooterPosMult +
+          latePressure;
+        defendPower = defEval.defense * 0.52 + defEval.gkSave * 0.48 + lowBlockDef * 2.5;
+      } else if (playType === 'JUGADA_CORAL') {
+        const chainQuality = chainPassers.length
+          ? avg(chainPassers.map((p) => (getStat(p, 'shortPassing', 'pas', 75) + getStat(p, 'vision', 'pas', 75)) / 2))
+          : 78;
+        attackPower =
+          (getStat(shooter, 'finishing', 'tir', 75) * 0.42 +
+            getStat(shooter, 'attPosition', 'tir', 75) * 0.24 +
+            getStat(shooter, 'composure', 'reg', 75) * 0.20 +
+            getStat(shooter, 'ballControl', 'reg', 75) * 0.14) *
+            fatigue *
+            shooterPosMult +
+          (chainQuality - 80) * 0.22 +
+          (attTac.possession - 0.5) * 3.0 +
+          latePressure;
+        defendPower = defEval.defense * 0.48 + defEval.gkSave * 0.52 + lowBlockDef * (CONFIG.lowBlockCentralDefBonus * 0.85);
+      } else if (playType === 'TIRO_LEJANO') {
+        attackPower =
+          (getStat(shooter, 'longShots', 'tir', 75) * 0.48 +
+            getStat(shooter, 'shotPower', 'tir', 75) * 0.34 +
+            getStat(shooter, 'curve', 'pas', 75) * 0.18) *
+            fatigue *
+            shooterPosMult +
+          latePressure;
+        defendPower = defEval.defense * 0.35 + defEval.gkSave * 0.65;
+      } else if (playType === 'ROBO_PRESION') {
+        const pressBonus = presser ? (getStat(presser, 'interceptions', 'def', 75) - 75) * 0.15 : 0;
+        attackPower =
+          (getStat(shooter, 'finishing', 'tir', 75) * 0.42 +
+            getStat(shooter, 'reactions', 'reg', 75) * 0.24 +
+            getStat(shooter, 'composure', 'reg', 75) * 0.18 +
+            getStat(shooter, 'acceleration', 'rit', 75) * 0.16) *
+            fatigue *
+            shooterPosMult +
+          pressBonus +
+          (attTac.press - 0.5) * 4.0 +
+          latePressure;
+        defendPower = defEval.defense * 0.42 + defEval.gkSave * 0.58;
       } else {
         const assocBonus = (attTac.possession - 0.5) * 2.5;
         const lsFocusBonus = attTeam.orders?.longShotFocus ? 0.08 : 0;
@@ -1498,6 +1686,52 @@ function simulateLiveSlot(match) {
         }
       }
 
+      // Duelo defensivo: posibilidad de corte/anticipación antes del disparo en jugada abierta
+      const isOpenPlay = !['PENALTI', 'FALTA_DIRECTA', 'CORNER', 'TIRO_LEJANO'].includes(playType);
+      if (isOpenPlay) {
+        const corteProb = clamp(CONFIG.corteBaseProb + (defendPower - attackPower) * 0.005, 0.06, 0.26);
+        if (Math.random() < corteProb) {
+          const defender = pickDefender(defTeam.players, defSentOff, defTeam.orders);
+          recentActors[defender.id] = (recentActors[defender.id] || 0) + 0.5;
+          const corteText =
+            playType === 'JUGADA_INDIVIDUAL'
+              ? `¡CORTE providencial de ${defender.name}! Frena en seco la incursión individual de ${shooter.name}.`
+              : playType === 'CONTRA'
+              ? `¡Anticipación de ${defender.name}! Corta el contragolpe de ${attName} antes de que ${shooter.name} arme la pierna.`
+              : playType === 'JUGADA_CORAL'
+              ? `¡Intercepción clave de ${defender.name}! Desbarata la triangulación de ${attName} en la frontal.`
+              : `¡Cruce salvador de ${defender.name}! Bloquea el intento de ${shooter.name} (${attName}).`;
+          const corteEv = {
+            minute,
+            type: 'CORTE',
+            playType,
+            team: defName,
+            actorId: defender.id,
+            actorName: defender.name,
+            score1: match.score1,
+            score2: match.score2,
+            text: corteText,
+            engineText: corteText,
+            context: {
+              attackingTeam: attName,
+              defendingTeam: defName,
+              scoreBefore1: match.score1,
+              scoreBefore2: match.score2,
+              defenderId: defender.id,
+              defenderName: defender.name,
+              targetName: shooter.name,
+              manDown: { team1: match.sentOff1.size, team2: match.sentOff2.size }
+            }
+          };
+          match.matchScript.push(corteEv);
+          updateLivePossession(match);
+          if (match.cursor >= match.timeline.length && !match.pendingPenalty) {
+            match.finished = true;
+          }
+          return [corteEv];
+        }
+      }
+
       const diff = attackPower - defendPower;
       goalProb = clamp(goalProb + diff * CONFIG.goalDiffSlope, CONFIG.goalProbMin, CONFIG.goalProbMax);
       saveProb = clamp(saveProb - diff * 0.004, CONFIG.saveProbMin, CONFIG.saveProbMax);
@@ -1508,6 +1742,9 @@ function simulateLiveSlot(match) {
     const scoreBefore2 = match.score2;
     const strikeDetail = pickStrikeDetail(shooter, playType);
     const gk = defEval.gk;
+    const chainCtx = chainPassers.length
+      ? [...chainPassers, shooter].map((p) => ({ id: p.id, name: p.name }))
+      : null;
     const fatigueCtx = {
       shooter: getFatiguePct(shooter, minute, attTac.press, attEntries[shooter.id] || 0),
       ...(assister ? { assist: getFatiguePct(assister, minute, attTac.press, attEntries[assister.id] || 0) } : {}),
@@ -1521,6 +1758,8 @@ function simulateLiveSlot(match) {
       gkId: gk.id,
       gkName: gk.name,
       ...(assister ? { assistId: assister.id, assistName: assister.name } : {}),
+      ...(chainCtx ? { chain: chainCtx } : {}),
+      ...(presser ? { presserId: presser.id, presserName: presser.name } : {}),
       strikeDetail,
       manDown: { team1: match.sentOff1.size, team2: match.sentOff2.size },
       fatiguePct: fatigueCtx
@@ -1542,6 +1781,10 @@ function simulateLiveSlot(match) {
       else if (playType === 'CENTRO_ALTO') text = `¡GOOOL de ${shooter.name}! Cabezazo tras un centro al área${assister ? ` de ${assister.name}` : ''}.`;
       else if (playType === 'CONTRA') text = `¡GOOOL de ${shooter.name} al contragolpe${assister ? ` tras pase de ${assister.name}` : ''}!`;
       else if (playType === 'BANDA') text = `¡GOOOL de ${shooter.name}! Define tras jugada por banda${assister ? ` con asistencia de ${assister.name}` : ''}.`;
+      else if (playType === 'JUGADA_INDIVIDUAL') text = `¡GOLAZO INDIVIDUAL de ${shooter.name}! Deja atrás a su marca y define para ${attName}.`;
+      else if (playType === 'JUGADA_CORAL' && chainCtx) text = `¡GOOOL CORAL de ${attName}! Gran triangulación entre ${chainCtx.map((c) => c.name).join(', ')} que culmina en la red.`;
+      else if (playType === 'TIRO_LEJANO') text = `¡MISIL Y GOLAZO de ${shooter.name} desde fuera del área para ${attName}!`;
+      else if (playType === 'ROBO_PRESION') text = `¡GOOOL de ${shooter.name}! ${presser ? `${presser.name} roba arriba tras presión y ` : ''}${shooter.name} define sin piedad para ${attName}.`;
       else if (assister) text = `¡GOOOL de ${shooter.name} tras asistencia de ${assister.name}!`;
 
       generated.push({
@@ -1568,6 +1811,12 @@ function simulateLiveSlot(match) {
           ? `¡PARADÓN de ${gk.name}! Le detiene el penalti a ${shooter.name}.`
           : playType === 'FALTA_DIRECTA'
           ? `¡VUELO Y PARADÓN de ${gk.name}! Saca de la escuadra el libre directo de ${shooter.name}.`
+          : playType === 'TIRO_LEJANO'
+          ? `¡MANO SALVADORA de ${gk.name}! Despeja a córner un latigazo lejano de ${shooter.name}.`
+          : playType === 'JUGADA_INDIVIDUAL'
+          ? `¡PARADÓN de ${gk.name}! Frustra la jugada individual de ${shooter.name} en el mano a mano.`
+          : playType === 'JUGADA_CORAL' && chainCtx
+          ? `¡MILAGRO de ${gk.name}! Tapa el remate de ${shooter.name} tras una gran combinación con ${chainCtx.slice(0, -1).map((c) => c.name).join(' y ')}.`
           : `¡PARADÓN de ${gk.name}! Salva a ${defName} tras un remate de ${shooter.name}.`;
 
       generated.push({
@@ -1595,6 +1844,14 @@ function simulateLiveSlot(match) {
           ? `Lanzamiento de falta directa de ${shooter.name} (${attName}) que se marcha rozando el palo.`
           : playType === 'CORNER' || playType === 'CENTRO_ALTO'
           ? `Remate de cabeza de ${shooter.name} (${attName}) que sale rozando el larguero.`
+          : playType === 'TIRO_LEJANO'
+          ? `¡AL LARGUERO! Zurdazo lejano de ${shooter.name} (${attName}) que estremece la madera.`
+          : playType === 'JUGADA_INDIVIDUAL'
+          ? `Gran slalom en solitario de ${shooter.name} (${attName}), aunque su disparo final sale desviado.`
+          : playType === 'JUGADA_CORAL' && chainCtx
+          ? `Preciosa pared entre ${chainCtx.map((c) => c.name).join(', ')}, pero el remate final se marcha fuera.`
+          : playType === 'ROBO_PRESION'
+          ? `${presser ? `${presser.name} roba en la presión alta y cede a ` : ''}${shooter.name}, cuyo disparo rápido sale rozando el poste.`
           : `Ocasión clara de ${shooter.name} (${attName}), pero su disparo se marcha fuera.`;
 
       generated.push({
@@ -1784,7 +2041,7 @@ app.post('/partido/iniciar', (req, res) => {
 
 app.post('/partido/orden', async (req, res) => {
   try {
-    const { matchId, teamNum, orderText } = req.body || {};
+    const { matchId, teamNum, orderText, manual } = req.body || {};
     const match = liveMatches.get(matchId);
     if (!match) {
       return res.status(404).json({ error: 'Partido en vivo no encontrado (reinicia el partido).' });
@@ -1793,8 +2050,9 @@ app.post('/partido/orden', async (req, res) => {
       return res.status(400).json({ error: 'El partido ya ha finalizado.' });
     }
     const cleanOrder = String(orderText || '').trim();
-    if (!cleanOrder) {
-      return res.status(400).json({ error: 'Escribe una orden táctica o sustitución.' });
+    const hasManual = manual && typeof manual === 'object';
+    if (!cleanOrder && !hasManual) {
+      return res.status(400).json({ error: 'Escribe una orden táctica o realiza un cambio manual.' });
     }
 
     const isTeam1 = Number(teamNum) === 1;
@@ -1831,7 +2089,11 @@ app.post('/partido/orden', async (req, res) => {
       Boolean(match.pendingPenalty) &&
       ((match.pendingPenalty.isTeam1Attacking && isTeam1) || (!match.pendingPenalty.isTeam1Attacking && !isTeam1));
 
-    const prompt = `Eres el asistente táctico de ${team.name} en el minuto ${match.minute}' (marcador ${match.score1}-${match.score2}).
+    let parsed;
+    let model = null;
+
+    if (cleanOrder) {
+      const prompt = `Eres el asistente táctico de ${team.name} en el minuto ${match.minute}' (marcador ${match.score1}-${match.score2}).
 El entrenador acaba de dar esta orden en vivo: "${cleanOrder}"
 
 ESTADO ACTUAL DEL EQUIPO:
@@ -1856,12 +2118,21 @@ INSTRUCCIONES:
 Responde ÚNICAMENTE con JSON válido:
 {"tactics":{"possession":0.5,"directness":0.5,"width":0.5,"crosses":0.5,"press":0.5,"defLine":0.5,"aggression":0.5},"formation":null,"substitutions":[],"swaps":[],"orders":null,"penaltyTakerId":null,"summary":"..."}`;
 
-    const { parsed, model } = await callGeminiJSON(prompt, { temperature: 0.25, maxOutputTokens: 800 });
-
-    team.tactics = normalizeTactics(parsed.tactics || team.tactics);
-    team.tactic = cleanOrder;
-    if (parsed.orders && typeof parsed.orders === 'object') {
-      team.orders = normalizeOrders(parsed.orders, [...team.players, ...team.bench], oppTeam.players);
+      const aiRes = await callGeminiJSON(prompt, { temperature: 0.25, maxOutputTokens: 800 });
+      parsed = aiRes.parsed || {};
+      model = aiRes.model || null;
+      team.tactics = normalizeTactics(parsed.tactics || team.tactics);
+      team.tactic = cleanOrder;
+      if (parsed.orders && typeof parsed.orders === 'object') {
+        team.orders = normalizeOrders(parsed.orders, [...team.players, ...team.bench], oppTeam.players);
+      }
+    } else {
+      parsed = {
+        formation: manual.formation || null,
+        substitutions: Array.isArray(manual.substitutions) ? manual.substitutions : [],
+        swaps: Array.isArray(manual.swaps) ? manual.swaps : [],
+        summary: manual.summary || null
+      };
     }
 
     const findIdxByIdOrName = (list, key) => {
@@ -1928,6 +2199,10 @@ Responde ÚNICAMENTE con JSON válido:
 
     updateLivePossession(match);
 
+    if (!cleanOrder && appliedSubs.length === 0 && appliedSwaps.length === 0 && !formationChanged) {
+      return res.status(400).json({ error: 'No se pudo aplicar el cambio: jugador expulsado o no disponible.' });
+    }
+
     if (hasPendingPenaltyForTeam && parsed.penaltyTakerId) {
       const takerIdx = findIdxByIdOrName(team.players, parsed.penaltyTakerId);
       if (takerIdx !== -1 && !sentOff.has(team.players[takerIdx].id)) {
@@ -1985,13 +2260,6 @@ app.post('/partido/jugada', async (req, res) => {
     if (match.finished || (match.cursor >= match.timeline.length && !match.pendingPenalty)) {
       match.finished = true;
       updateLivePossession(match);
-
-    if (hasPendingPenaltyForTeam && parsed.penaltyTakerId) {
-      const takerIdx = findIdxByIdOrName(team.players, parsed.penaltyTakerId);
-      if (takerIdx !== -1 && !sentOff.has(team.players[takerIdx].id)) {
-        match.pendingPenalty.takerId = team.players[takerIdx].id;
-      }
-    }
       return res.json({ finished: true, newEvents: [], state: serializeLiveState(match) });
     }
 
