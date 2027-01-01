@@ -196,8 +196,8 @@ REGLAS OBLIGATORIAS:
 // =========================================================
 const CONFIG = {
   // Ritmo y número de jugadas de ataque por partido (separado de tarjetas)
-  minPlays: 15,
-  maxPlays: 19, // exclusivo -> 15..18 lances (incluyendo cortes defensivos sin tiro)
+  minPlays: 14,
+  maxPlays: 18, // exclusivo -> 14..17 lances (incluyendo cortes defensivos sin tiro)
   tempoPressWeight: 1.4, // +jugadas si ambos presionan mucho
   tempoDirectWeight: 1.0, // +jugadas si ambos juegan muy directo
   tempoLowBlockPenalty: 1.5, // -jugadas si ambos se encierran en bloque bajo
@@ -207,21 +207,21 @@ const CONFIG = {
   attackShareMin: 0.24,
   attackShareMax: 0.76,
   goalDiffSlope: 0.010, // cuánto sube goalProb por cada +1 punto de attackPower - defendPower
-  possessionDominanceThreshold: 8, // ±8% sobre 50% (42-58%) no regala ocasiones extra
-  possessionDominanceSlope: 0.45, // diferencias grandes de posesión (>58% vs <42%) sí se traducen en ocasiones
-  midfieldDefenseShare: 0.22, // peso del MCD/MC recuperador en la solidez defensiva del equipo
-  noHoldingMidPenalty: 4.0, // penalización extra si el equipo juega sin ningún MCD/MC asignado
+  possessionDominanceThreshold: 14, // ±14% sobre 50% (36-64%) no regala ocasiones extra
+  possessionDominanceSlope: 0.22, // diferencias extremas de posesión (>64% vs <36%) sí pesan moderadamente
+  midfieldDefenseShare: 0.26, // peso del MCD/MC recuperador en la solidez defensiva del equipo
+  noHoldingMidPenalty: 9.5, // penalización extra si el equipo juega sin ningún MCD/MC asignado
 
   // Probabilidades base de gol y parada según tipo de jugada
   baseGoalProb: {
-    CENTRO: 0.21,
-    BANDA: 0.21,
-    CONTRA: 0.23,
-    CENTRO_ALTO: 0.22,
-    JUGADA_INDIVIDUAL: 0.22,
-    JUGADA_CORAL: 0.25,
+    CENTRO: 0.20,
+    BANDA: 0.20,
+    CONTRA: 0.25,
+    CENTRO_ALTO: 0.23,
+    JUGADA_INDIVIDUAL: 0.21,
+    JUGADA_CORAL: 0.23,
     TIRO_LEJANO: 0.14,
-    ROBO_PRESION: 0.24,
+    ROBO_PRESION: 0.23,
     CORNER: 0.16,
     FALTA_DIRECTA: 0.14,
     PENALTI: 0.76
@@ -229,17 +229,17 @@ const CONFIG = {
   baseSaveProb: {
     CENTRO: 0.36,
     BANDA: 0.35,
-    CONTRA: 0.35,
+    CONTRA: 0.34,
     CENTRO_ALTO: 0.33,
     JUGADA_INDIVIDUAL: 0.34,
-    JUGADA_CORAL: 0.34,
+    JUGADA_CORAL: 0.35,
     TIRO_LEJANO: 0.40,
     ROBO_PRESION: 0.34,
     CORNER: 0.32,
     FALTA_DIRECTA: 0.42,
     PENALTI: 0.16
   },
-  corteBaseProb: 0.13, // probabilidad base de corte defensivo antes del tiro en jugada abierta
+  corteBaseProb: 0.15, // probabilidad base de corte defensivo antes del tiro en jugada abierta
   goalProbMin: 0.06,
   goalProbMax: 0.68,
   saveProbMin: 0.14,
@@ -256,14 +256,14 @@ const CONFIG = {
   manDownPenaltyPerPlayer: 0.10, // -10% de fuerza por cada expulsado
 
   // Penaltis y faltas directas (dependen de la agresividad defensiva rival)
-  penaltyBase: 0.016,
-  penaltyAggWeight: 0.024, // 0.016 limpio, 0.028 neutro (~0.40/partido), 0.040 agresivo
+  penaltyBase: 0.011,
+  penaltyAggWeight: 0.016, // 0.011 limpio, 0.019 neutro (~0.28/partido), 0.027 agresivo
   freeKickBase: 0.022,
   freeKickAggWeight: 0.022,
 
   // Córners
-  cornerBase: 0.095,
-  cornerCrossWeight: 0.08,
+  cornerBase: 0.11,
+  cornerCrossWeight: 0.09,
   cornerLowBlockBonus: 0.04, // encerrarse atrás concede más córners
 
   // Cansancio desde el minuto 60
@@ -273,15 +273,15 @@ const CONFIG = {
   fatigueFloor: 0.72,
 
   // Impacto táctico y piedra-papel-tijera
-  pressEarlyMaxBonus: 4.0, // ventaja máxima antes del min 60 (escala con stamina y ritmo)
-  pressLateMaxPenalty: 4.5, // desgaste/huecos desde el min 60 (más duro si baja STA)
-  pressVsPossessionBonus: 2.8, // presionar alto incomoda la salida en corto
-  highLineControlBonus: 2.0, // adelantar línea ayuda a recuperar/presionar
-  highLineContraSpace: 23.0, // línea alta regala metros a la espalda en contras
+  pressEarlyMaxBonus: 2.8, // ventaja máxima antes del min 60 (escala con stamina y ritmo)
+  pressLateMaxPenalty: 4.8, // desgaste/huecos desde el min 60 (más duro si baja STA)
+  pressVsPossessionBonus: 2.0, // presionar alto incomoda la salida en corto
+  highLineControlBonus: 1.6, // adelantar línea ayuda a recuperar/presionar
+  highLineContraSpace: 26.0, // línea alta regala metros a la espalda en contras
   lowBlockCentralDefBonus: 5.5, // bloque bajo cierra muy bien por dentro (CENTRO)
   lowBlockBandDefBonus: 2.0, // cierra algo por banda rasa
   lowBlockAerialExposure: 2.8, // concede algo más de peligro en centros laterales
-  lowBlockTerritoryPenalty: 2.0, // cede iniciativa territorial al rival
+  lowBlockTerritoryPenalty: 1.0, // cede iniciativa territorial al rival
   aggressionDefBonus: 7.0, // (agg - 0.5) * 7 => ±3.5 puntos en defensa
 
   // Juego aéreo (altura + cabeceo)
@@ -1412,8 +1412,8 @@ function simulateLiveSlot(match) {
     const pressEffect2 = computePressEffect(ev2, ev1, tac2, tac1, minute);
     const widthBlend1 = 0.25 + tac1.width * 0.40;
     const widthBlend2 = 0.25 + tac2.width * 0.40;
-    const possAttackBonus1 = (tac1.possession - 0.5) * 1.5 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
-    const possAttackBonus2 = (tac2.possession - 0.5) * 1.5 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
+    const possAttackBonus1 = (tac1.possession - 0.5) * 2.2 * clamp((ev1.control - 82) / 14, -1.0, 1.2);
+    const possAttackBonus2 = (tac2.possession - 0.5) * 2.2 * clamp((ev2.control - 82) / 14, -1.0, 1.2);
 
     // Diferencias moderadas de posesión no regalan ocasiones, pero brechas muy grandes sí pesan en el dominio
     const expectedPossDiff =
