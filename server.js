@@ -193,6 +193,10 @@ const CONFIG = {
   attackShareMin: 0.24,
   attackShareMax: 0.76,
   goalDiffSlope: 0.010, // cuánto sube goalProb por cada +1 punto de attackPower - defendPower
+  possessionDominanceThreshold: 8, // ±8% sobre 50% (42-58%) no regala ocasiones extra
+  possessionDominanceSlope: 0.45, // diferencias grandes de posesión (>58% vs <42%) sí se traducen en ocasiones
+  midfieldDefenseShare: 0.22, // peso del MCD/MC recuperador en la solidez defensiva del equipo
+  noHoldingMidPenalty: 4.0, // penalización extra si el equipo juega sin ningún MCD/MC asignado
 
   // Probabilidades base de gol y parada según tipo de jugada
   baseGoalProb: {
@@ -536,25 +540,40 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics, entryMinutes = {}) 
   const manDownPenalty = clamp(1 - missingCount * CONFIG.manDownPenaltyPerPlayer, 0.55, 1);
 
   const midPlayers = outfield.filter((p) => ['MCD', 'MC', 'MCO'].includes(getAssignedPos(p)));
+  const holdingPlayers = outfield.filter((p) => ['MCD', 'MC'].includes(getAssignedPos(p)));
   const wingPlayers = outfield.filter((p) => ['EXT', 'LD', 'LI'].includes(getAssignedPos(p)));
   const defPlayers = outfield.filter((p) => ['DFC', 'LD', 'LI'].includes(getAssignedPos(p)));
   const cbPlayers = outfield.filter((p) => getAssignedPos(p) === 'DFC');
   const fwdPlayers = outfield.filter((p) => ['DEL', 'EXT'].includes(getAssignedPos(p)));
   const pressGroup = outfield.filter((p) => ['DEL', 'EXT', 'MCO', 'MC', 'MCD'].includes(getAssignedPos(p)));
 
-  const control =
-    avg(
-      (midPlayers.length ? midPlayers : outfield).map(
-        (p) =>
-          (getStat(p, 'shortPassing', 'pas', 75) * 0.35 +
-            getStat(p, 'vision', 'pas', 75) * 0.20 +
-            getStat(p, 'ballControl', 'reg', 75) * 0.20 +
-            getStat(p, 'composure', 'reg', 75) * 0.15 +
-            getStat(p, 'dribbling', 'reg', 75) * 0.10) *
-          fatOf(p) *
-          getPositionMultiplier(p)
-      )
-    ) * manDownPenalty;
+  // Calidad de salida de balón atrás (pase corto/largo + control + compostura) para resistir presión rival
+  const buildUpQuality = avg(
+    ([...defPlayers, ...midPlayers].length ? [...defPlayers, ...midPlayers] : outfield).map(
+      (p) =>
+        (getStat(p, 'shortPassing', 'pas', 75) * 0.35 +
+          getStat(p, 'ballControl', 'reg', 75) * 0.25 +
+          getStat(p, 'composure', 'reg', 75) * 0.25 +
+          getStat(p, 'longPassing', 'pas', 75) * 0.15) *
+        fatOf(p) *
+        getPositionMultiplier(p)
+    )
+  );
+
+  const midControl = avg(
+    (midPlayers.length ? midPlayers : outfield).map(
+      (p) =>
+        (getStat(p, 'shortPassing', 'pas', 75) * 0.35 +
+          getStat(p, 'vision', 'pas', 75) * 0.20 +
+          getStat(p, 'ballControl', 'reg', 75) * 0.20 +
+          getStat(p, 'composure', 'reg', 75) * 0.15 +
+          getStat(p, 'dribbling', 'reg', 75) * 0.10) *
+        fatOf(p) *
+        getPositionMultiplier(p)
+    )
+  );
+
+  const control = (midControl * 0.82 + buildUpQuality * 0.18) * manDownPenalty;
 
   const wingThreat =
     avg(
@@ -604,37 +623,38 @@ function evaluateTeam(teamData, minute, sentOffIds, tactics, entryMinutes = {}) 
     })
   );
 
-  // Calidad de salida de balón atrás (pase corto/largo + control + compostura) para resistir presión rival
-  const buildUpQuality = avg(
-    ([...defPlayers, ...midPlayers].length ? [...defPlayers, ...midPlayers] : outfield).map(
-      (p) =>
-        (getStat(p, 'shortPassing', 'pas', 75) * 0.35 +
-          getStat(p, 'ballControl', 'reg', 75) * 0.25 +
-          getStat(p, 'composure', 'reg', 75) * 0.25 +
-          getStat(p, 'longPassing', 'pas', 75) * 0.15) *
-        getPositionMultiplier(p)
-    )
-  );
-
   // Media de resistencia del grupo titular de campo (afecta al desgaste de presionar alto)
   const teamStamina = avg(
     outfield.map((p) => getStat(p, 'stamina', 'sta', getStat(p, 'stamina', 'fis', 75)))
   );
 
   const aggressionDefBonus = (tactics.aggression - 0.5) * CONFIG.aggressionDefBonus;
+  const backLineDef = avg(
+    (defPlayers.length ? defPlayers : outfield).map(
+      (p) =>
+        (getStat(p, 'defAwareness', 'def', 75) * 0.30 +
+          getStat(p, 'standingTackle', 'def', 75) * 0.25 +
+          getStat(p, 'interceptions', 'def', 75) * 0.25 +
+          getStat(p, 'strength', 'fis', 75) * 0.20) *
+        fatOf(p) *
+        getPositionMultiplier(p)
+    )
+  );
+  const midDefSource = holdingPlayers.length ? holdingPlayers : midPlayers.length ? midPlayers : outfield;
+  const midDefRaw = avg(
+    midDefSource.map(
+      (p) =>
+        (getStat(p, 'interceptions', 'def', 75) * 0.35 +
+          getStat(p, 'defAwareness', 'def', 75) * 0.30 +
+          getStat(p, 'standingTackle', 'def', 75) * 0.25 +
+          getStat(p, 'strength', 'fis', 75) * 0.10) *
+        fatOf(p) *
+        getPositionMultiplier(p)
+    )
+  );
+  const midDef = holdingPlayers.length ? midDefRaw : Math.max(0, midDefRaw - CONFIG.noHoldingMidPenalty);
   const defense =
-    (avg(
-      (defPlayers.length ? defPlayers : outfield).map(
-        (p) =>
-          (getStat(p, 'defAwareness', 'def', 75) * 0.30 +
-            getStat(p, 'standingTackle', 'def', 75) * 0.25 +
-            getStat(p, 'interceptions', 'def', 75) * 0.25 +
-            getStat(p, 'strength', 'fis', 75) * 0.20) *
-          fatOf(p) *
-          getPositionMultiplier(p)
-      )
-    ) +
-      aggressionDefBonus) *
+    (backLineDef * (1 - CONFIG.midfieldDefenseShare) + midDef * CONFIG.midfieldDefenseShare + aggressionDefBonus) *
     manDownPenalty;
 
   const aerialDef =
@@ -1018,10 +1038,10 @@ function updateLivePossession(match) {
   const totalAtk = Math.max(1, match.attacks1 + match.attacks2);
   const atkShareDiff = (match.attacks1 / totalAtk - 0.5) * 20;
   const tacticPossBias =
-    (tac1.possession - tac2.possession) * 18 -
+    (tac1.possession - tac2.possession) * 15 -
     (tac1.directness - tac2.directness) * 7 +
     (tac1.defLine - tac2.defLine) * 5;
-  const possDiff = (baseEval1.control - baseEval2.control) * 0.45 + tacticPossBias + atkShareDiff * 0.5;
+  const possDiff = (baseEval1.control - baseEval2.control) * 0.55 + tacticPossBias + atkShareDiff * 0.5;
   const possession1 = Math.round(clamp(50 + possDiff, 26, 74));
   match.stats.team1.possession = possession1;
   match.stats.team2.possession = 100 - possession1;
@@ -1277,10 +1297,21 @@ function simulateLiveSlot(match) {
     const pressEffect2 = computePressEffect(ev2, ev1, tac2, tac1, minute);
     const widthBlend1 = 0.25 + tac1.width * 0.40;
     const widthBlend2 = 0.25 + tac2.width * 0.40;
-    const possAttackBonus1 = (tac1.possession - 0.5) * 3.0 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
-    const possAttackBonus2 = (tac2.possession - 0.5) * 3.0 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
+    const possAttackBonus1 = (tac1.possession - 0.5) * 1.5 * clamp((ev1.control - 75) / 18, 0.2, 1.3);
+    const possAttackBonus2 = (tac2.possession - 0.5) * 1.5 * clamp((ev2.control - 75) / 18, 0.2, 1.3);
 
-    const atkScore1 = ev1.control * (1 - widthBlend1) + ev1.wingThreat * widthBlend1 + pressEffect1 + possAttackBonus1;
+    // Diferencias moderadas de posesión no regalan ocasiones, pero brechas muy grandes sí pesan en el dominio
+    const expectedPossDiff =
+      (ev1.control - ev2.control) * 0.55 +
+      (tac1.possession - tac2.possession) * 15 -
+      (tac1.directness - tac2.directness) * 7 +
+      (tac1.defLine - tac2.defLine) * 5;
+    const possDominance =
+      Math.max(0, Math.abs(expectedPossDiff) - CONFIG.possessionDominanceThreshold) *
+      CONFIG.possessionDominanceSlope *
+      Math.sign(expectedPossDiff);
+
+    const atkScore1 = ev1.control * (1 - widthBlend1) + ev1.wingThreat * widthBlend1 + pressEffect1 + possAttackBonus1 + possDominance;
     const atkScore2 = ev2.control * (1 - widthBlend2) + ev2.wingThreat * widthBlend2 + pressEffect2 + possAttackBonus2;
 
     const probTeam1 = clamp(
